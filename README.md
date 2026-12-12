@@ -2,7 +2,7 @@
 
 > 🚧 **Work in progress.** Phases 1 to 3 of CRISP-DM are done. The modeling part is coming next.
 
-Project for the Advanced Machine Learning course at ESPRIM (4DS2, 2026-2027). It's a team assignment, but everything in this repo is my own work.
+Project for the Advanced Machine Learning course at ESPRIM (4DS2, 2026-2027).
 I use the public [Inside Airbnb](https://insideairbnb.com/) data for Bordeaux (listings from September 2026).
 
 ## The question
