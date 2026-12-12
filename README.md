@@ -2,8 +2,8 @@
 
 > 🚧 **Work in progress.** Phases 1 to 3 of CRISP-DM are done. The modeling part is coming next.
 
-Team project for the Advanced Machine Learning course at ESPRIM (4DS2, 2026-2027).
-We use the public [Inside Airbnb](https://insideairbnb.com/) data for Bordeaux (listings from September 2026).
+Project for the Advanced Machine Learning course at ESPRIM (4DS2, 2026-2027). It's a team assignment, but everything in this repo is my own work.
+I use the public [Inside Airbnb](https://insideairbnb.com/) data for Bordeaux (listings from September 2026).
 
 ## The question
 
@@ -35,7 +35,7 @@ Everything is in [`notebooks/01_business_data_understanding_preparation.ipynb`](
 | PCA | 32 components keep 90% of the variance |
 
 A few choices worth pointing out:
-- the target is `log(price)`, compared first with square root and Box-Cox first
+- the target is `log(price)`, chosen after comparing it with square root and Box-Cox
 - outliers were checked with IQR, Z-score and a business rule, not just one method
 - StandardScaler was compared with MinMax and MaxAbs before picking it
 - the superhost class is imbalanced, so the train set is oversampled and class weights are used
