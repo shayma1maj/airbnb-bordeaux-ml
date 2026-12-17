@@ -40,6 +40,10 @@ How do you estimate a fair price per night for an Airbnb in Bordeaux, find the m
 
 Four goals out of five are reached. The clustering one isn't, because listings form a continuum rather than clearly separated groups. The three groups are still stable across methods: budget private rooms, standard apartments and large premium homes.
 
+![Predicted vs actual price with XGBoost, and relative error by price range](images/price_predictions.png)
+
+![Listing groups found by K-Means, hierarchical clustering and DBSCAN](images/clusters.png)
+
 ## Roadmap
 
 This is a work in progress. Next steps:
