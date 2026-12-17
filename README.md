@@ -1,60 +1,68 @@
-# Airbnb Bordeaux (machine learning)
+# Airbnb Bordeaux: price prediction, clustering and recommendation
 
-Work in progress. Project for the Advanced Machine Learning course at ESPRIM (4DS2, fall 2026).
+Machine learning project on the public [Inside Airbnb](https://insideairbnb.com/) data for Bordeaux (listings collected in September 2026), built step by step with the CRISP-DM method.
 
-## The problem
+The project started as part of the Advanced Machine Learning course at ESPRIM (4DS2, 2026-2027), and I keep extending it on my own.
 
-Short-term rentals in Bordeaux have very different prices, even for listings that look similar. Two people would benefit from a model:
+## The question
 
-- a host who wants to set a price that matches the market (too high and the place stays empty, too low and they lose money)
-- a traveler who wants to quickly find something that fits their criteria and budget
+How do you estimate a fair price per night for an Airbnb in Bordeaux, find the main types of listings, and suggest similar listings to a traveler?
 
-So the project has three parts:
+| Part | Business question | Problem type |
+|---|---|---|
+| A | What price per night? | Regression |
+| A | Which price range (budget, standard or premium)? | Multi-class classification |
+| A | Does the host look like a superhost? | Binary classification |
+| B | What families of listings exist? | Clustering |
+| C | Which listings are similar to this one? | Content-based recommendation |
 
-1. Supervised learning: predict the price of a night (regression), the price range (budget, standard or premium) and whether a host has the profile of a superhost (classification)
-2. Clustering: find the main families of listings
-3. Recommendation: suggest listings that are close to one the traveler likes
+## What's in the notebook
 
-I follow the CRISP-DM method. Phases 1 to 3 are done (business understanding, data understanding, data preparation). Modeling comes next.
+1. Business understanding: goals and measurable success criteria.
+2. Data understanding: 12,063 raw listings and 90 columns. About 36% have no price, and those turned out to be inactive listings.
+3. Data preparation: 7,613 listings kept, 23 new features, a 70, 15, 15 split grouped by host and done before any transformation, one-hot encoding, scaling, feature selection and PCA.
+4. Modeling.
+   Part A compares linear and polynomial regression, KNN, SVM, a decision tree and XGBoost for the price, and KNN, SVM and logistic regression for the two classification tasks, with cross validation grouped by host.
+   Part B compares K-Means, hierarchical clustering and DBSCAN.
+   Part C recommends listings with cosine similarity on amenities, descriptions and listing characteristics.
+5. Evaluation: final models tested once on the test set, plus an error analysis.
+6. Deployment: models saved with joblib and a small Gradio app.
 
-## Data
+## Results on the test set
 
-Public data from [Inside Airbnb](https://insideairbnb.com/), snapshot of Bordeaux from 17 September 2026: 12,063 listings with 90 columns, plus the reviews and the list of neighbourhoods. The notebook downloads everything itself.
+| Task | Final model | Result | Goal |
+|---|---|---|---|
+| Price | XGBoost | R² 0.71, MAE 35 € per night, median error 18% | R² of at least 0.60 |
+| Price range | Logistic regression | Macro F1 0.73 | F1 of at least 0.65 |
+| Superhost | SVM (RBF kernel, class weights) | AUC 0.90 | AUC of at least 0.75 |
+| Clustering | K-Means with 3 groups | Silhouette 0.22 | Silhouette of at least 0.25 |
+| Recommendation | Hybrid cosine similarity | Same room type in 99.8% of cases | Most recommendations similar |
 
-## Data preparation
+Four goals out of five are reached. The clustering one isn't, because listings form a continuum rather than clearly separated groups. The three groups are still stable across methods: budget private rooms, standard apartments and large premium homes.
 
-About 36% of the listings had no price. I checked them and they were inactive, so I removed them instead of filling in the price. It's the target, so filling it would mean inventing the answer.
+## Roadmap
 
-Then I split the data before doing any transformation: 70% for training, 15% for validation and 15% for testing. The split is done by host, because some hosts have dozens of almost identical apartments and I didn't want the same host in training and in test.
+This is a work in progress. Next steps:
 
-For the cleaning, I dropped empty columns, IDs and columns that give away the answer, plus 30 duplicates and 79 outliers. For the outliers I tried IQR, Z-score and a simple business rule and compared them.
-
-I also created 23 new features, for example the distance to the city center, the number of amenities, the number of bathrooms (it was written as text) and how long the host has been on Airbnb.
-
-Other choices:
-- missing values: median for numbers, most frequent value for categories, both computed on the training set only
-- target: log of the price, because a few very expensive listings make the distribution very skewed (I also tried square root and Box-Cox)
-- one-hot encoding with rare categories grouped, then StandardScaler, since KNN, SVM, K-Means and PCA depend on distances
-- feature selection with a filter, RFECV and Lasso: a column stays if at least 2 of the 3 methods keep it, which took me from 95 columns to 77
-- superhosts are a minority, so oversampling and class weights for that model
-- PCA with 32 components (90% of the variance), for the clustering part
-
-## Where it stands
-
-| | |
-|---|---|
-| Raw listings | 12,063 |
-| After cleaning | 7,613 |
-| Training, validation, test | 5,303, 1,162 and 1,148 listings |
-| Final columns | 77 |
-
-## Next steps
-
-- [ ] KNN, SVM and logistic regression, compared with cross validation (also grouped by host)
-- [ ] K-Means, hierarchical clustering and DBSCAN
-- [ ] Recommendation based on similarity between listings
-- [ ] Evaluation, and maybe a small Streamlit app
+- [x] Full CRISP-DM pipeline, from business understanding to a Gradio demo
+- [ ] Experiment tracking with MLflow and price explanations with SHAP
+- [ ] Sentiment and topics from the 517,000 guest reviews, used as new price features
+- [ ] Semantic search on listing descriptions and photos with embeddings
+- [ ] Impact of the 2026 French short-term rental rules (loi Le Meur) on the Bordeaux market
+- [ ] FastAPI service, Docker image, tests and CI
+- [ ] MCP server and an AI agent that uses the models as tools, with an evaluation set
+- [ ] Permanent online demo
 
 ## Run it
 
-Open the notebook from the `notebooks` folder in Google Colab and run all cells. To run it locally, install the libraries with `pip install -r requirements.txt` and open it in Jupyter.
+Open the notebook in Google Colab and run all cells. The data downloads by itself from Inside Airbnb. A full run takes around 45 minutes on a free Colab session, mostly because of the SVM grid searches.
+
+To run it locally:
+
+```bash
+pip install -r requirements.txt
+```
+
+## Stack
+
+Python, pandas, scikit-learn, XGBoost, SciPy, matplotlib, seaborn, joblib and Gradio.

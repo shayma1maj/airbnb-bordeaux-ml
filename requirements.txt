@@ -1,7 +1,9 @@
-numpy
 pandas
+numpy
 scipy
+scikit-learn
+xgboost
 matplotlib
 seaborn
-scikit-learn
 joblib
+gradio
