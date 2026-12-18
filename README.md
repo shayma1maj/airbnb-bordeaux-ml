@@ -25,8 +25,8 @@ How do you estimate a fair price per night for an Airbnb in Bordeaux, find the m
    Part A compares linear and polynomial regression, KNN, SVM, a decision tree and XGBoost for the price, and KNN, SVM and logistic regression for the two classification tasks, with cross validation grouped by host.
    Part B compares K-Means, hierarchical clustering and DBSCAN.
    Part C recommends listings with cosine similarity on amenities, descriptions and listing characteristics.
-5. Evaluation: final models tested once on the test set, plus an error analysis.
-6. Deployment: models saved with joblib and a small Gradio app.
+5. Evaluation: final models tested once on the test set, an error analysis, and SHAP to explain the price model.
+6. Deployment: models saved with joblib and a small Gradio app that gives a price and shows what drives it.
 
 ## Results on the test set
 
@@ -44,12 +44,21 @@ Four goals out of five are reached. The clustering one isn't, because listings f
 
 ![Listing groups found by K-Means, hierarchical clustering and DBSCAN](clusters.png)
 
+## What drives the price
+
+I used SHAP to see how much each feature pushes the predicted price up or down. On average, capacity changes the price by 22%, the number of bedrooms by 17% and the distance to the city center by 13%. The price drops quickly in the first 3 to 4 km from the center and then barely changes. Room type and minimum stay come next, and listings that ask for long stays are cheaper per night.
+
+The Gradio app shows the same kind of chart for every estimate, so a host can see why the model suggests that price.
+
+![Average effect of each feature on the predicted price, measured with SHAP](shap_average_effect.png)
+
 ## Roadmap
 
 This is a work in progress. Next steps:
 
 - [x] Full CRISP-DM pipeline, from business understanding to a Gradio demo
-- [ ] Experiment tracking with MLflow and price explanations with SHAP
+- [x] Price explanations with SHAP, in the notebook and in the app
+- [ ] Experiment tracking with MLflow
 - [ ] Sentiment and topics from the 517,000 guest reviews, used as new price features
 - [ ] Semantic search on listing descriptions and photos with embeddings
 - [ ] Impact of the 2026 French short-term rental rules (loi Le Meur) on the Bordeaux market
@@ -69,4 +78,4 @@ pip install -r requirements.txt
 
 ## Stack
 
-Python, pandas, scikit-learn, XGBoost, SciPy, matplotlib, seaborn, joblib and Gradio.
+Python, pandas, scikit-learn, XGBoost, SHAP, SciPy, matplotlib, seaborn, joblib and Gradio.
