@@ -9,7 +9,9 @@ joblib
 gradio
 shap
 mlflow
-# only for reviews_nlp.ipynb
+sentence-transformers
+pillow
+# only for reviews_nlp.ipynb (torch is also needed by sentence-transformers)
 torch
 transformers
 fast-langdetect
