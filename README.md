@@ -53,6 +53,14 @@ The Gradio app shows the same kind of chart for every estimate, so a host can se
 
 ![Average effect of each feature on the predicted price, measured with SHAP](shap_average_effect.png)
 
+## What the guest reviews say
+
+A second notebook, `reviews_nlp.ipynb`, reads the 517,000 guest reviews. A multilingual BERT model fine tuned on product reviews gives each one a score from 1 to 5 stars, a fastText model finds its language, and keywords in French and English find what it talks about (cleanliness, location, host, noise, bed, check-in, value, transport, equipment). The results are averaged per listing in `features/review_features.csv`.
+
+The text score agrees well with the official Airbnb rating, which the model never saw (Spearman correlation 0.75). Reviews are 70% in French and 21% in English, and 74% are scored 5 stars. Value for money and check-in get the lowest scores when guests mention them.
+
+Do the reviews help to predict the price? I trained the XGBoost model again with these features added. The cross validation R² goes from 0.78 to 0.79, but the validation R² goes from 0.77 to 0.76, so the gain is within the noise. The reviews mostly repeat what the location and the size already say, and a new listing has no reviews yet, so the final model stays without them. Both runs are saved in MLflow.
+
 ## Experiment tracking
 
 Each model is logged in MLflow with its settings and validation scores, one experiment per task. The settings tried by each grid search are saved as nested runs, with their cross validation score and training time, so all the tries can be compared side by side instead of scrolling through the notebook. The final test results and the deployment bundle are stored in one last run.
@@ -67,7 +75,7 @@ This is a work in progress. Next steps:
 - [x] Price explanations with SHAP, in the notebook and in the app
 - [x] Experiment tracking with MLflow
 - [x] Quick run mode that skips the slowest grid searches
-- [ ] Sentiment and topics from the 517,000 guest reviews, used as new price features
+- [x] Sentiment, language and topics of the 517,000 guest reviews, tested as price features
 - [ ] Semantic search on listing descriptions and photos with embeddings
 - [ ] Impact of the 2026 French short-term rental rules (loi Le Meur) on the Bordeaux market
 - [ ] FastAPI service, Docker image, tests and CI
@@ -76,7 +84,7 @@ This is a work in progress. Next steps:
 
 ## Run it
 
-Open the notebook in Google Colab and run all cells. The data downloads by itself from Inside Airbnb.
+Open `airbnb_bordeaux.ipynb` in Google Colab and run all cells. The data downloads by itself from Inside Airbnb.
 
 By default `QUICK_RUN = True`: the four slowest models (SVR, XGBoost and the two SVM classifiers) reuse the best settings found by the full grid searches, and the notebook runs in about 5 minutes on a free Colab session. The final models and test results are the same. With `QUICK_RUN = False` every grid search runs again, which takes around 15 minutes.
 
@@ -89,6 +97,8 @@ mlflow ui --backend-store-uri sqlite:///outputs/mlflow.db
 
 The second command opens the saved runs after the notebook has run.
 
+The review features are already in the repository. To compute them again, run `reviews_nlp.ipynb` in Colab with a GPU (about 12 minutes on a free T4).
+
 ## Stack
 
-Python, pandas, scikit-learn, XGBoost, SHAP, MLflow, SciPy, matplotlib, seaborn, joblib and Gradio.
+Python, pandas, scikit-learn, XGBoost, SHAP, MLflow, Hugging Face Transformers, fastText, SciPy, matplotlib, seaborn, joblib and Gradio.
