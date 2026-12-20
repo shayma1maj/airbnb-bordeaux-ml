@@ -9,3 +9,7 @@ joblib
 gradio
 shap
 mlflow
+# only for reviews_nlp.ipynb
+torch
+transformers
+fast-langdetect

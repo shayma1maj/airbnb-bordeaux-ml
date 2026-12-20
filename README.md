@@ -16,7 +16,7 @@ How do you estimate a fair price per night for an Airbnb in Bordeaux, find the m
 | B | What families of listings exist? | Clustering |
 | C | Which listings are similar to this one? | Content-based recommendation |
 
-## What's in the notebook
+## What's in the main notebook
 
 1. Business understanding: goals and measurable success criteria.
 2. Data understanding: 12,063 raw listings and 90 columns. About 36% have no price, and those turned out to be inactive listings.
@@ -41,9 +41,9 @@ How do you estimate a fair price per night for an Airbnb in Bordeaux, find the m
 
 Four goals out of five are reached. The clustering one isn't, because listings form a continuum rather than clearly separated groups. The three groups are still stable across methods: budget private rooms, standard apartments and large premium homes.
 
-![Predicted vs actual price with XGBoost, and relative error by price range](price_predictions.png)
+![Predicted vs actual price with XGBoost, and relative error by price range](images/price_predictions.png)
 
-![Listing groups found by K-Means, hierarchical clustering and DBSCAN](clusters.png)
+![Listing groups found by K-Means, hierarchical clustering and DBSCAN](images/clusters.png)
 
 ## What drives the price
 
@@ -51,7 +51,7 @@ I used SHAP to see how much each feature pushes the predicted price up or down. 
 
 The Gradio app shows the same kind of chart for every estimate, so a host can see why the model suggests that price.
 
-![Average effect of each feature on the predicted price, measured with SHAP](shap_average_effect.png)
+![Average effect of each feature on the predicted price, measured with SHAP](images/shap_average_effect.png)
 
 ## What the guest reviews say
 
@@ -81,6 +81,16 @@ This is a work in progress. Next steps:
 - [ ] FastAPI service, Docker image, tests and CI
 - [ ] MCP server and an AI agent that uses the models as tools, with an evaluation set
 - [ ] Permanent online demo
+
+## Files
+
+| File | Content |
+|---|---|
+| `airbnb_bordeaux.ipynb` | Main notebook: the CRISP-DM pipeline, MLflow tracking and the Gradio app |
+| `reviews_nlp.ipynb` | Sentiment, language and topics of the guest reviews, run once on a GPU |
+| `features/review_features.csv` | Review features per listing, made by `reviews_nlp.ipynb` |
+| `images/` | Charts shown in this README |
+| `requirements.txt` | Python packages |
 
 ## Run it
 
