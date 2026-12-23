@@ -1,0 +1,303 @@
+{
+  "snapshot": "2026-09-17",
+  "settings": {
+    "n_estimators": 300,
+    "max_depth": 4,
+    "learning_rate": 0.03,
+    "min_child_weight": 1
+  },
+  "columns": [
+    "accommodates",
+    "bedrooms",
+    "beds",
+    "bathrooms",
+    "shared_bathroom",
+    "beds_per_guest",
+    "minimum_nights",
+    "latitude",
+    "longitude",
+    "distance_to_center",
+    "n_amenities",
+    "wifi",
+    "kitchen",
+    "parking",
+    "air conditioning",
+    "washer",
+    "dishwasher",
+    "pool",
+    "balcony",
+    "elevator",
+    "workspace",
+    "tv",
+    "self check-in",
+    "room_type=Entire home/apt",
+    "room_type=Private room",
+    "property_type=Entire condo",
+    "property_type=Entire guest suite",
+    "property_type=Entire guesthouse",
+    "property_type=Entire home",
+    "property_type=Entire loft",
+    "property_type=Entire rental unit",
+    "property_type=Entire townhouse",
+    "property_type=Entire villa",
+    "property_type=Other",
+    "property_type=Private room in bed and breakfast",
+    "property_type=Private room in condo",
+    "property_type=Private room in home",
+    "property_type=Private room in rental unit",
+    "property_type=Private room in townhouse",
+    "property_type=Room in hotel",
+    "area=Ambarès-et-Lagrave",
+    "area=Artigues-près-Bordeaux",
+    "area=Blanquefort",
+    "area=Bordeaux Maritime",
+    "area=Bordeaux Sud",
+    "area=Bouliac",
+    "area=Bruges",
+    "area=Bègles",
+    "area=Carbon-Blanc",
+    "area=Caudéran",
+    "area=Cenon",
+    "area=Centre ville (Bordeaux)",
+    "area=Chartrons - Grand Parc - Jardin Public",
+    "area=Eysines",
+    "area=Floirac",
+    "area=Gradignan",
+    "area=La Bastide",
+    "area=Le Bouscat",
+    "area=Le Haillan",
+    "area=Le Taillan-Médoc",
+    "area=Lormont",
+    "area=Martignas-sur-Jalle",
+    "area=Mérignac",
+    "area=Nansouty - Saint Gens",
+    "area=Pessac",
+    "area=Saint Augustin - Tauzin - Alphonse Dupeux",
+    "area=Saint-Aubin-de-Médoc",
+    "area=Saint-Médard-en-Jalles",
+    "area=Talence",
+    "area=Villenave-d'Ornon"
+  ],
+  "range_log": [
+    -0.3685,
+    0.3465
+  ],
+  "areas": {
+    "Ambarès-et-Lagrave": [
+      44.93487,
+      -0.49704
+    ],
+    "Ambès": [
+      45.00605,
+      -0.53656
+    ],
+    "Artigues-près-Bordeaux": [
+      44.86273,
+      -0.49116
+    ],
+    "Bassens": [
+      44.89987,
+      -0.51627
+    ],
+    "Blanquefort": [
+      44.91531,
+      -0.63647
+    ],
+    "Bordeaux Maritime": [
+      44.86521,
+      -0.55975
+    ],
+    "Bordeaux Sud": [
+      44.83057,
+      -0.56555
+    ],
+    "Bouliac": [
+      44.81768,
+      -0.49999
+    ],
+    "Bruges": [
+      44.88009,
+      -0.60493
+    ],
+    "Bègles": [
+      44.80751,
+      -0.55683
+    ],
+    "Carbon-Blanc": [
+      44.89329,
+      -0.50657
+    ],
+    "Caudéran": [
+      44.84909,
+      -0.61407
+    ],
+    "Cenon": [
+      44.85488,
+      -0.52705
+    ],
+    "Centre ville (Bordeaux)": [
+      44.84033,
+      -0.57871
+    ],
+    "Chartrons - Grand Parc - Jardin Public": [
+      44.85361,
+      -0.57464
+    ],
+    "Eysines": [
+      44.88052,
+      -0.64163
+    ],
+    "Floirac": [
+      44.83636,
+      -0.52941
+    ],
+    "Gradignan": [
+      44.77044,
+      -0.6128
+    ],
+    "La Bastide": [
+      44.84391,
+      -0.55096
+    ],
+    "Le Bouscat": [
+      44.86541,
+      -0.59729
+    ],
+    "Le Haillan": [
+      44.87765,
+      -0.67795
+    ],
+    "Le Taillan-Médoc": [
+      44.90669,
+      -0.67672
+    ],
+    "Lormont": [
+      44.87608,
+      -0.52247
+    ],
+    "Martignas-sur-Jalle": [
+      44.8458,
+      -0.78467
+    ],
+    "Mérignac": [
+      44.83631,
+      -0.64523
+    ],
+    "Nansouty - Saint Gens": [
+      44.82333,
+      -0.57301
+    ],
+    "Parempuyre": [
+      44.95046,
+      -0.60511
+    ],
+    "Pessac": [
+      44.79925,
+      -0.64321
+    ],
+    "Saint Augustin - Tauzin - Alphonse Dupeux": [
+      44.83166,
+      -0.58736
+    ],
+    "Saint-Aubin-de-Médoc": [
+      44.9183,
+      -0.73181
+    ],
+    "Saint-Louis-de-Montferrand": [
+      44.94549,
+      -0.53401
+    ],
+    "Saint-Médard-en-Jalles": [
+      44.8941,
+      -0.72433
+    ],
+    "Saint-Vincent-de-Paul": [
+      44.97786,
+      -0.47681
+    ],
+    "Talence": [
+      44.81214,
+      -0.58629
+    ],
+    "Villenave-d'Ornon": [
+      44.77379,
+      -0.56717
+    ]
+  },
+  "bordeaux_districts": [
+    "Bordeaux Maritime",
+    "Bordeaux Sud",
+    "Caudéran",
+    "Centre ville (Bordeaux)",
+    "Chartrons - Grand Parc - Jardin Public",
+    "La Bastide",
+    "Nansouty - Saint Gens",
+    "Saint Augustin - Tauzin - Alphonse Dupeux"
+  ],
+  "room_types": [
+    "Entire home/apt",
+    "Private room"
+  ],
+  "property_types": [
+    "Entire condo",
+    "Entire guest suite",
+    "Entire guesthouse",
+    "Entire home",
+    "Entire loft",
+    "Entire rental unit",
+    "Entire townhouse",
+    "Entire villa",
+    "Private room in bed and breakfast",
+    "Private room in condo",
+    "Private room in home",
+    "Private room in rental unit",
+    "Private room in townhouse",
+    "Room in hotel",
+    "Other"
+  ],
+  "typical_n_amenities": 32,
+  "test": {
+    "exact_position": {
+      "r2": 0.663,
+      "mae": 38.6,
+      "median_error_pct": 19.9
+    },
+    "area_only": {
+      "r2": 0.664,
+      "mae": 38.6,
+      "median_error_pct": 19.8
+    },
+    "always_the_median_price": {
+      "r2": -0.097,
+      "mae": 75.8,
+      "median_error_pct": 43.5
+    },
+    "share_inside_the_range_pct": 75.9
+  },
+  "other_dates": {
+    "2026-03-25": {
+      "listings": 1994,
+      "median_price": 109.0,
+      "r2": 0.727,
+      "mae": 35.0,
+      "median_error_pct": 19.6,
+      "median_gap_pct": 6.0
+    },
+    "2026-06-22": {
+      "listings": 2345,
+      "median_price": 112.5,
+      "r2": 0.711,
+      "mae": 37.1,
+      "median_error_pct": 19.4,
+      "median_gap_pct": 4.1
+    },
+    "2026-09-17": {
+      "listings": 1148,
+      "median_price": 108.0,
+      "r2": 0.663,
+      "mae": 38.6,
+      "median_error_pct": 19.9,
+      "median_gap_pct": -0.3
+    }
+  }
+}
