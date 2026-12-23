@@ -1,4 +1,4 @@
-# Airbnb Bordeaux: price prediction, clustering, recommendation and search
+# Airbnb Bordeaux: prices, listing types, search and the 90 night rule
 
 Machine learning project on the public [Inside Airbnb](https://insideairbnb.com/) data for Bordeaux (listings collected in September 2026), built step by step with the CRISP-DM method.
 
@@ -16,6 +16,7 @@ How do you estimate a fair price per night for an Airbnb in Bordeaux, find the m
 | B | What families of listings exist? | Clustering |
 | C | Which listings are similar to this one? | Content-based recommendation |
 | D | Which listings match what I describe? | Semantic search on texts and photos |
+| E | Did the 90 night rule of 2026 change the market? | Causal analysis and time series |
 
 ## What's in the main notebook
 
@@ -81,6 +82,26 @@ When the query contains the amenity word, a keyword search is already good. When
 
 The Gradio app has a search tab: type a sentence, choose how much the photo counts, set a price limit and the number of guests, and see the photos of the best matches.
 
+## Did the 90 night rule change the market?
+
+Since 1 January 2026, a main home in the city of Bordeaux can be rented to tourists for 90 nights a year instead of 120. The [city council voted it](https://www.bordeaux.fr/le-mag/seance-du-8-juillet-2025-la-location-saisonniere-limitee-a-90-jours-pour-soutenir-le) after the national law of November 2024, the loi Le Meur. I found no other town in the data that changed its limit, so they show what could have happened without the rule. The notebook `rental_law.ipynb` compares both sides with 400,000 reviews from 2022 to August 2026.
+
+| Entire homes in Bordeaux | Simple before and after | Older trend removed |
+|---|---|---|
+| All | -20% | -3.5%, not significant |
+| Host with one home, who can be concerned by the rule | -23% | -8.3% (interval from -11.7% to -4.8%) |
+| Host with several homes, not the target | -16% | +2.4%, not significant |
+
+Bordeaux was already losing ground two years before the rule, so a simple comparison would give the rule far too much credit. What remains is a smaller drop for the hosts the rule targets. I tried to break this result with fake dates, other periods, other comparison towns and another model. The drop stays between 3% and 10%, and in the strictest version (3%) it cannot be told apart from zero.
+
+![Effect of the rule for hosts with one home and with several homes, for seven versions of the test](images/rental_law_effect.png)
+
+Homes above 90 nights are also less common: 15% of the single homes in Bordeaux from January to August 2026, against 20% a year before, while the share went from 19% to 21% in the other towns.
+
+This fits with an effect of the rule but does not prove it. The drop starts in January, before hosts can reach the limit. Reviews only stand in for bookings, and the main home of a host is guessed from the number of homes they rent. The notebook only gives totals by group and by area and never says that a given listing breaks the rule.
+
+![Change in Airbnb activity by district and town, 2026 compared with 2025](images/rental_law_map.png)
+
 ## Experiment tracking
 
 Each model is logged in MLflow with its settings and validation scores, one experiment per task. The settings tried by each grid search are saved as nested runs, with their cross validation score and training time, so all the tries can be compared side by side instead of scrolling through the notebook. The final test results and the deployment bundle are stored in one last run.
@@ -97,7 +118,7 @@ This is a work in progress. Next steps:
 - [x] Quick run mode that skips the slowest grid searches
 - [x] Sentiment, language and topics of the 517,000 guest reviews, tested as price features
 - [x] Semantic search on listing descriptions and photos, with a search tab in the app
-- [ ] Impact of the 2026 French short-term rental rules (loi Le Meur) on the Bordeaux market
+- [x] Impact of the 90 night rule of 2026 (loi Le Meur) on the Bordeaux market
 - [ ] FastAPI service, Docker image, tests and CI
 - [ ] MCP server and an AI agent that uses the models as tools, with an evaluation set
 - [ ] Permanent online demo
@@ -109,8 +130,10 @@ This is a work in progress. Next steps:
 | `airbnb_bordeaux.ipynb` | Main notebook: the CRISP-DM pipeline, MLflow tracking and the Gradio app |
 | `reviews_nlp.ipynb` | Sentiment, language and topics of the guest reviews, run once on a GPU |
 | `listing_search.ipynb` | Text and photo embeddings of the listings and evaluation of the search, run once on a GPU |
+| `rental_law.ipynb` | Effect of the 90 night rule: difference in differences, forecast, checks and map |
 | `features/review_features.csv` | Review features per listing, made by `reviews_nlp.ipynb` |
 | `features/listing_embeddings.npz` | Text and photo embeddings per listing, made by `listing_search.ipynb` |
+| `features/monthly_activity.csv` | Reviews per month by district, town and type of host, made by `rental_law.ipynb` |
 | `images/` | Charts and examples shown in this README |
 | `requirements.txt` | Python packages |
 
@@ -131,6 +154,8 @@ The second command opens the saved runs after the notebook has run.
 
 The review features and the listing embeddings are already in the repository. To compute them again, run `reviews_nlp.ipynb` (about 12 minutes) and `listing_search.ipynb` (about 15 minutes, most of it to download the photos) in Colab with a GPU.
 
+`rental_law.ipynb` runs in less than a minute without a GPU. Inside Airbnb only keeps about one year of data, so the December 2025 file it starts from will disappear at some point. The totals needed for the main result are saved in `features/monthly_activity.csv`.
+
 ## Stack
 
-Python, pandas, scikit-learn, XGBoost, SHAP, MLflow, Hugging Face Transformers, Sentence Transformers, CLIP, fastText, SciPy, matplotlib, seaborn, joblib and Gradio.
+Python, pandas, scikit-learn, XGBoost, SHAP, MLflow, Hugging Face Transformers, Sentence Transformers, CLIP, fastText, statsmodels, GeoPandas, SciPy, matplotlib, seaborn, joblib and Gradio.
