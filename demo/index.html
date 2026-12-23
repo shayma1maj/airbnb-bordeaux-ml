@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is a night in Bordeaux worth?</title>
+<meta name="description" content="Estimate the price per night of an Airbnb in Bordeaux, see what drives it, and search 7,613 listings with a sentence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="wrap top">
+  <h1>What is a night in Bordeaux worth?</h1>
+  <p class="intro">Describe a home and see the price per night in each district and town. The machine learning model behind it was built with 7,613 Airbnb listings from September 2026, and it runs in your browser.</p>
+</header>
+
+<main>
+  <section class="wrap price" aria-label="Price of a home">
+    <form id="home">
+      <fieldset class="switch">
+        <legend>Type of place</legend>
+        <label><input type="radio" name="room_type" value="Entire home/apt" checked><span>Entire home</span></label>
+        <label><input type="radio" name="room_type" value="Private room"><span>Private room</span></label>
+      </fieldset>
+      <label class="field">Kind of home<select name="property_type"></select></label>
+      <label class="field">District or town<select name="area"></select></label>
+      <div class="steps" id="steps"></div>
+      <label class="check" id="shared" hidden><input type="checkbox" name="shared_bathroom">Shared bathroom</label>
+      <label class="field">Minimum stay<select name="minimum_nights">
+        <option value="1">1 night</option><option value="2" selected>2 nights</option><option value="3">3 nights</option>
+        <option value="7">1 week</option><option value="30">1 month</option></select></label>
+      <fieldset class="amenities"><legend>What it offers</legend><div id="amenities"></div></fieldset>
+    </form>
+
+    <div class="answer">
+      <div class="result" aria-live="polite">
+        <p class="plaque" id="plaque"></p>
+        <p class="amount"><strong id="price"></strong> a night</p>
+        <p class="range" id="range"></p>
+      </div>
+      <figure class="map">
+        <figcaption>
+          <span>The same home everywhere else</span>
+          <span class="zoom" role="group" aria-label="Part of the map">
+            <button type="button" data-zoom="all" aria-pressed="true">Whole area</button>
+            <button type="button" data-zoom="city" aria-pressed="false">City of Bordeaux</button>
+          </span>
+        </figcaption>
+        <svg id="map" role="img" aria-label="Map of the price of this home in each district and town"></svg>
+        <div class="legend"><span id="low"></span><i></i><span id="high"></span></div>
+        <p class="hint">Click an area to move the home there.</p>
+        <details><summary>See the prices as a list</summary><table id="prices"><thead><tr><th>Area</th><th>Price a night</th></tr></thead><tbody></tbody></table></details>
+      </figure>
+    </div>
+  </section>
+
+  <div class="wrap pair">
+    <section>
+      <h2>Why this price</h2>
+      <p id="start"></p>
+      <ul class="effects" id="effects"></ul>
+      <p class="note">Each bar is the effect of one feature on the price, from the biggest to the smallest.</p>
+    </section>
+    <section>
+      <h2>If it is your main home</h2>
+      <p>In the city of Bordeaux, a main home can be rented to tourists for 90 nights a year since January 2026.</p>
+      <label class="field slider">Nights you would like to rent <output id="nights-value"></output>
+        <input type="range" id="nights" min="0" max="365" step="5" value="120"></label>
+      <dl class="income">
+        <div><dt id="asked-label"></dt><dd id="asked"></dd></div>
+        <div><dt id="allowed-label"></dt><dd id="allowed"></dd></div>
+      </dl>
+      <p class="note"><span id="rule"></span> Income before fees and taxes. This is not legal advice, see <a id="source" target="_blank" rel="noopener">the decision of the city council</a>.</p>
+    </section>
+  </div>
+
+  <section class="wrap search" id="search">
+    <h2>Find a place with a sentence</h2>
+    <p class="intro">Say it in your own words, in English or in French. The search looks at the descriptions and at the photos.</p>
+    <form id="query">
+      <label for="sentence">What are you looking for?</label>
+      <div class="line"><input id="sentence" type="search" placeholder="A bright living room with plants" autocomplete="off" maxlength="200"><button type="submit">Search</button></div>
+      <p class="note" id="status" aria-live="polite">The examples below are ready. Your own sentence is compared with the photos, with a model of about 140 MB that is downloaded once.</p>
+      <progress id="progress" max="1" value="0" hidden></progress>
+    </form>
+    <div class="examples" id="examples"></div>
+    <div class="filters">
+      <label class="field slider">Highest price <output id="max-value"></output><input type="range" id="max" min="30" max="500" step="10" value="500"></label>
+      <label class="field">Guests<select id="guests"></select></label>
+    </div>
+    <p id="found" class="found" aria-live="polite"></p>
+    <div class="photos" id="photos"></div>
+  </section>
+
+  <section class="wrap trust">
+    <h2>How far can you trust it?</h2>
+    <div>
+      <p>On 1,148 listings the model had never seen, it is wrong by 39 € on average, and half of the prices are less than 20% away. It only knows what is in the form: a beautiful view, new furniture or a noisy street can change the real price.</p>
+      <p>The prices are those of September 2026. The model gives them from what hosts ask for, not from what guests paid.</p>
+      <p>The code, the four notebooks and all the tests are on <a href="https://github.com/shayma1maj/airbnb-bordeaux-ml" target="_blank" rel="noopener">GitHub</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Made by Shayma Majdoub, engineering student in Data Science and AI at ESPRIM, Tunisia. <a href="https://www.linkedin.com/in/shayma-majdoub" target="_blank" rel="noopener">LinkedIn</a> <a href="https://github.com/shayma1maj" target="_blank" rel="noopener">GitHub</a></p>
+  <p>Data from <a href="https://insideairbnb.com/" target="_blank" rel="noopener">Inside Airbnb</a>, under a Creative Commons Attribution 4.0 licence. The photos belong to the hosts and come from their listings. This page has no link with Airbnb.</p>
+</footer>
+<div id="tip" class="tip" hidden></div>
+</body>
+</html>
