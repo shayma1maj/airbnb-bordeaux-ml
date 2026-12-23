@@ -2,6 +2,8 @@
 
 [![tests](https://github.com/shayma1maj/airbnb-bordeaux-ml/actions/workflows/tests.yml/badge.svg)](https://github.com/shayma1maj/airbnb-bordeaux-ml/actions/workflows/tests.yml)
 
+**[Try the demo](https://huggingface.co/spaces/shayma1maj/bordeaux-airbnb-prices)**: the price of a home in each district, why, and a search with a sentence.
+
 Machine learning project on the public [Inside Airbnb](https://insideairbnb.com/) data for Bordeaux (listings collected in September 2026), built step by step with the CRISP-DM method.
 
 The project started as part of the Advanced Machine Learning course at ESPRIM (4DS2, 2026-2027), and I keep extending it on my own.
@@ -129,6 +131,12 @@ On the test set 76% of the real prices are inside the range. The model is traine
 
 Each change on GitHub runs the tests, builds the Docker image, starts it and asks it for a price.
 
+## The online demo
+
+The [demo](https://huggingface.co/spaces/shayma1maj/bordeaux-airbnb-prices) is a web page on Hugging Face, without a server. The price model is read from the same file as the API and computed in JavaScript, with the same explanation of each price. A test compares both on 300 random homes. This is fast enough to show on a map what the same home would cost in the 35 districts and towns.
+
+The page also applies the 90 night rule and searches the photos with a sentence. The eight example searches use the description and the photo. A sentence typed by a visitor is only compared with the photos, because the second text model would double the download, which is already about 140 MB.
+
 ## Experiment tracking
 
 Each model is logged in MLflow with its settings and validation scores, one experiment per task. The settings tried by each grid search are saved as nested runs, with their cross validation score and training time, so all the tries can be compared side by side instead of scrolling through the notebook. The final test results and the deployment bundle are stored in one last run.
@@ -147,8 +155,8 @@ This is a work in progress. Next steps:
 - [x] Semantic search on listing descriptions and photos, with a search tab in the app
 - [x] Impact of the 90 night rule of 2026 (loi Le Meur) on the Bordeaux market
 - [x] FastAPI service, Docker image, tests and CI
+- [x] Permanent online demo
 - [ ] MCP server and an AI agent that uses the models as tools, with an evaluation set
-- [ ] Permanent online demo
 
 ## Files
 
@@ -160,6 +168,7 @@ This is a work in progress. Next steps:
 | `rental_law.ipynb` | Effect of the 90 night rule: difference in differences, forecast, checks and map |
 | `api/` | FastAPI service: price of a new listing, 90 night rule, activity by area |
 | `train.py` | Trains the price model of the API and saves it in `models/` |
+| `demo/` | The online demo, a web page that computes the prices in the browser. `build_data.py` prepares its files |
 | `tests/`, `.github/workflows/` | Tests, run on GitHub at each change |
 | `Dockerfile` | Image of the API |
 | `features/review_features.csv` | Review features per listing, made by `reviews_nlp.ipynb` |
@@ -202,8 +211,10 @@ docker build -t bordeaux-airbnb-api .
 docker run -p 8000:8000 bordeaux-airbnb-api
 ```
 
-To train the model of the API again, install `requirements.txt` and run `python train.py`. The data downloads by itself.
+To train the model of the API again, install `requirements.txt` and run `python train.py`. The data downloads by itself. Then run `python -m demo.build_data` to update the demo.
+
+To open the demo on your computer, run `python -m http.server -d demo` and go to http://localhost:8000
 
 ## Stack
 
-Python, pandas, scikit-learn, XGBoost, SHAP, MLflow, Hugging Face Transformers, Sentence Transformers, CLIP, fastText, statsmodels, GeoPandas, SciPy, matplotlib, seaborn, joblib, Gradio, FastAPI, pytest, Docker and GitHub Actions.
+Python, pandas, scikit-learn, XGBoost, SHAP, MLflow, Hugging Face Transformers, Sentence Transformers, CLIP, fastText, statsmodels, GeoPandas, SciPy, matplotlib, seaborn, joblib, Gradio, FastAPI, JavaScript, Transformers.js, pytest, Docker and GitHub Actions.
