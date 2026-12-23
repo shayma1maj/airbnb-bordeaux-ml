@@ -1,5 +1,7 @@
 # Airbnb Bordeaux: prices, listing types, search and the 90 night rule
 
+[![tests](https://github.com/shayma1maj/airbnb-bordeaux-ml/actions/workflows/tests.yml/badge.svg)](https://github.com/shayma1maj/airbnb-bordeaux-ml/actions/workflows/tests.yml)
+
 Machine learning project on the public [Inside Airbnb](https://insideairbnb.com/) data for Bordeaux (listings collected in September 2026), built step by step with the CRISP-DM method.
 
 The project started as part of the Advanced Machine Learning course at ESPRIM (4DS2, 2026-2027), and I keep extending it on my own.
@@ -102,6 +104,31 @@ This fits with an effect of the rule but does not prove it. The drop starts in J
 
 ![Change in Airbnb activity by district and town, 2026 compared with 2025](images/rental_law_map.png)
 
+## A price for a new listing, and an API
+
+The R² of 0.71 is for listings where everything is known, reviews and calendar included. A host who asks for a price before publishing has none of that, so I measured what the first version of the app really gives in this case, on the same 1,148 test listings.
+
+| What the model knows | R² | Average error | Median error |
+|---|---|---|---|
+| Everything, reviews included | 0.71 | 35 € | 18% |
+| First app: the form only, placed at the center of the town | 0.57 | 50 € | 27% |
+| New model: the form only, placed at the center of the district or town | 0.66 | 39 € | 20% |
+
+The first app was also 14% too high on a typical listing. Most of the problem was the position: every flat in Bordeaux was placed at the same central point. The new model asks for the district, and is trained only on what a host can fill in. It also follows one rule, one more bedroom or bathroom never lowers the price, which costs nothing in precision.
+
+The model is served by a small FastAPI service in `api/`:
+
+| Route | Answer |
+|---|---|
+| `POST /price` | Price per night, a range, and what pushes the price up or down |
+| `POST /nights` | What the yearly limit on nights changes for a host |
+| `GET /activity/{area}` | Reviews per month in a district or town |
+| `GET /options` | Accepted areas, types of places and amenities |
+
+On the test set 76% of the real prices are inside the range. The model is trained on September 2026 and guesses 6% too high on listings from March 2026, and 4% on June, so it has to be trained again with each new file.
+
+Each change on GitHub runs the tests, builds the Docker image, starts it and asks it for a price.
+
 ## Experiment tracking
 
 Each model is logged in MLflow with its settings and validation scores, one experiment per task. The settings tried by each grid search are saved as nested runs, with their cross validation score and training time, so all the tries can be compared side by side instead of scrolling through the notebook. The final test results and the deployment bundle are stored in one last run.
@@ -119,7 +146,7 @@ This is a work in progress. Next steps:
 - [x] Sentiment, language and topics of the 517,000 guest reviews, tested as price features
 - [x] Semantic search on listing descriptions and photos, with a search tab in the app
 - [x] Impact of the 90 night rule of 2026 (loi Le Meur) on the Bordeaux market
-- [ ] FastAPI service, Docker image, tests and CI
+- [x] FastAPI service, Docker image, tests and CI
 - [ ] MCP server and an AI agent that uses the models as tools, with an evaluation set
 - [ ] Permanent online demo
 
@@ -131,11 +158,16 @@ This is a work in progress. Next steps:
 | `reviews_nlp.ipynb` | Sentiment, language and topics of the guest reviews, run once on a GPU |
 | `listing_search.ipynb` | Text and photo embeddings of the listings and evaluation of the search, run once on a GPU |
 | `rental_law.ipynb` | Effect of the 90 night rule: difference in differences, forecast, checks and map |
+| `api/` | FastAPI service: price of a new listing, 90 night rule, activity by area |
+| `train.py` | Trains the price model of the API and saves it in `models/` |
+| `tests/`, `.github/workflows/` | Tests, run on GitHub at each change |
+| `Dockerfile` | Image of the API |
 | `features/review_features.csv` | Review features per listing, made by `reviews_nlp.ipynb` |
 | `features/listing_embeddings.npz` | Text and photo embeddings per listing, made by `listing_search.ipynb` |
 | `features/monthly_activity.csv` | Reviews per month by district, town and type of host, made by `rental_law.ipynb` |
 | `images/` | Charts and examples shown in this README |
-| `requirements.txt` | Python packages |
+| `requirements.txt` | Python packages of the notebooks |
+| `requirements-api.txt`, `requirements-dev.txt` | Packages of the API and of its tests |
 
 ## Run it
 
@@ -156,6 +188,22 @@ The review features and the listing embeddings are already in the repository. To
 
 `rental_law.ipynb` runs in less than a minute without a GPU. Inside Airbnb only keeps about one year of data, so the December 2025 file it starts from will disappear at some point. The totals needed for the main result are saved in `features/monthly_activity.csv`.
 
+To start the API, then open http://localhost:8000/docs:
+
+```bash
+pip install -r requirements-api.txt
+uvicorn api.main:app
+```
+
+or with Docker:
+
+```bash
+docker build -t bordeaux-airbnb-api .
+docker run -p 8000:8000 bordeaux-airbnb-api
+```
+
+`python train.py` downloads the data and trains the model again.
+
 ## Stack
 
-Python, pandas, scikit-learn, XGBoost, SHAP, MLflow, Hugging Face Transformers, Sentence Transformers, CLIP, fastText, statsmodels, GeoPandas, SciPy, matplotlib, seaborn, joblib and Gradio.
+Python, pandas, scikit-learn, XGBoost, SHAP, MLflow, Hugging Face Transformers, Sentence Transformers, CLIP, fastText, statsmodels, GeoPandas, SciPy, matplotlib, seaborn, joblib, Gradio, FastAPI, pytest, Docker and GitHub Actions.

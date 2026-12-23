@@ -1,0 +1,6 @@
+*
+!api/
+!models/
+!features/monthly_activity.csv
+!requirements-api.txt
+**/__pycache__
