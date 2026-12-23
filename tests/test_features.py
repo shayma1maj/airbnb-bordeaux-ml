@@ -16,7 +16,7 @@ def test_missing_bathrooms_stay_missing():
 
 def test_distance():
     assert distance_to_center(*CENTER) == 0
-    # Mérignac airport is about 10 km from the center
+    # Mérignac airport is about 11 km from the center
     assert distance_to_center(44.8283, -0.7156) == pytest.approx(11.3, abs=0.5)
 
 

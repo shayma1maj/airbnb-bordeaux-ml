@@ -43,7 +43,7 @@ How do you estimate a fair price per night for an Airbnb in Bordeaux, find the m
 | Clustering | K-Means with 3 groups | Silhouette 0.22 | Silhouette of at least 0.25 |
 | Recommendation | Hybrid cosine similarity | Same room type in 99.8% of cases | Most recommendations similar |
 
-Four goals out of five are reached. The clustering one isn't, because listings form a continuum rather than clearly separated groups. The three groups are still stable across methods: budget private rooms, standard apartments and large premium homes.
+Four goals out of five are reached. The clustering one isn't, because listings form a continuum rather than clearly separated groups. The three groups are still solid, because hierarchical clustering finds the same ones for 9 listings out of 10: budget private rooms, standard apartments and large premium homes.
 
 ![Predicted vs actual price with XGBoost, and relative error by price range](images/price_predictions.png)
 
@@ -91,8 +91,8 @@ Since 1 January 2026, a main home in the city of Bordeaux can be rented to touri
 | Entire homes in Bordeaux | Simple before and after | Older trend removed |
 |---|---|---|
 | All | -20% | -3.5%, not significant |
-| Host with one home, who can be concerned by the rule | -23% | -8.3% (interval from -11.7% to -4.8%) |
-| Host with several homes, not the target | -16% | +2.4%, not significant |
+| Host with one home, where the rule can apply | -23% | -8.3% (interval from -11.7% to -4.8%) |
+| Host with several homes, mostly outside the rule | -16% | +2.4%, not significant |
 
 Bordeaux was already losing ground two years before the rule, so a simple comparison would give the rule far too much credit. What remains is a smaller drop for the hosts the rule targets. I tried to break this result with fake dates, other periods, other comparison towns and another model. The drop stays between 3% and 10%, and in the strictest version (3%) it cannot be told apart from zero.
 
@@ -188,7 +188,7 @@ The review features and the listing embeddings are already in the repository. To
 
 `rental_law.ipynb` runs in less than a minute without a GPU. Inside Airbnb only keeps about one year of data, so the December 2025 file it starts from will disappear at some point. The totals needed for the main result are saved in `features/monthly_activity.csv`.
 
-To start the API, then open http://localhost:8000/docs:
+To start the API and try it in the browser at http://localhost:8000/docs
 
 ```bash
 pip install -r requirements-api.txt
@@ -202,7 +202,7 @@ docker build -t bordeaux-airbnb-api .
 docker run -p 8000:8000 bordeaux-airbnb-api
 ```
 
-`python train.py` downloads the data and trains the model again.
+To train the model of the API again, install `requirements.txt` and run `python train.py`. The data downloads by itself.
 
 ## Stack
 
