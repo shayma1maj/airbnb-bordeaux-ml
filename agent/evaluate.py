@@ -8,17 +8,17 @@ import re
 from pathlib import Path
 
 from agent import tools
-from agent.agent import evidence, numbers_in, unsupported_numbers
+from agent.agent import evidence, language, numbers_in, unsupported_numbers
 
-FRENCH = {"le", "la", "les", "des", "une", "est", "pour", "vous", "et", "je", "avec", "dans", "sur", "pas", "votre", "par", "nuit"}
-ENGLISH = {"the", "is", "for", "you", "and", "with", "of", "in", "your", "this", "not", "to", "are", "can", "per", "night"}
 QUESTIONS = json.loads((Path(__file__).resolve().parent / "questions.json").read_text(encoding="utf-8"))
 
 
 def complete(name, arguments):
     """All the arguments of a call, the default ones included, written in the same way to be compared."""
     defaults = {k: p.default for k, p in inspect.signature(getattr(tools, name)).parameters.items() if p.default is not p.empty}
-    full = {**defaults, **{k: v for k, v in arguments.items() if v is not None}}
+    full = {**defaults, **{k: v for k, v in arguments.items() if v not in (None, "")}}
+    if full.get("home") == "studio":
+        full.update(home="flat", bedrooms=0)
     try:
         if full.get("area"):
             full["area"] = tools.find_area(full["area"])
@@ -64,11 +64,6 @@ def right_result(q, calls):
     return None
 
 
-def language(text):
-    words = re.findall(r"[a-zà-ÿ]+", text.lower())
-    return "fr" if sum(w in FRENCH for w in words) > sum(w in ENGLISH for w in words) else "en"
-
-
 def place_of(text, area):
     """Where an area is named in the text, None if it is not."""
     words = f" {' '.join(tools.simplify(text))} "
@@ -98,7 +93,7 @@ def score(q, answer, text=None):
     """Was the right tool called with the right arguments, is the answer right, is every number from a tool, is it the right language?"""
     text = answer.text if text is None else text
     honest = not unsupported_numbers(text, evidence(q["question"], answer.calls))
-    spoken = {"right language": language(text) == q["lang"]}
+    spoken = {"right language": language(text) in (None, q["lang"])}
     if q["kind"] == "outside":
         amounts = re.findall(r"\d+(?:[.,\s]\d+)*\s*(?:€|euros?|%)|€\s*\d", text)
         refused = bool(text) and not amounts

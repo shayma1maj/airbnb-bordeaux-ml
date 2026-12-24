@@ -30,6 +30,13 @@ ACCENTS = {
 }
 
 
+def size_group(room_type, guests):
+    """The price of some homes is harder to guess, so the range around the price depends on this group."""
+    if room_type == "Private room":
+        return "private room"
+    return "1 to 2 guests" if guests <= 2 else "3 to 4 guests" if guests <= 4 else "5 guests or more"
+
+
 def distance_to_center(lat, lon):
     lat1, lon1, lat2, lon2 = map(np.radians, [lat, lon, *CENTER])
     a = np.sin((lat2 - lat1) / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2

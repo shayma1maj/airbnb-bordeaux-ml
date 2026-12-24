@@ -6,8 +6,8 @@ import pytest
 from mcp import Client
 
 from agent import tools
-from agent.agent import Agent, numbers_in, unsupported_numbers
-from agent.evaluate import QUESTIONS, language, reference, same_call, score
+from agent.agent import Agent, language, numbers_in, unsupported_numbers
+from agent.evaluate import QUESTIONS, reference, same_call, score
 from agent.server import server
 from api.model import get_model
 
@@ -46,6 +46,7 @@ def ask(question, *messages):
 @pytest.mark.parametrize(("name", "area"), [
     ("les Chartrons", CHARTRONS), ("grand parc", CHARTRONS), ("merignac", "Mérignac"), ("St Augustin", "Saint Augustin - Tauzin - Alphonse Dupeux"),
     ("centre-ville", "Centre ville (Bordeaux)"), ("Pessac centre", "Pessac"), ("Bacalan", "Bordeaux Maritime"),
+    ("Saint-Jean train station", "Bordeaux Sud"), ("quartier Saint-Pierre", "Centre ville (Bordeaux)"),
     ("quartier de la Bastide", "La Bastide"), ("Saint Médard", "Saint-Médard-en-Jalles"),
 ])
 def test_areas_the_way_people_write_them(name, area):
@@ -97,6 +98,16 @@ def test_nothing_important_is_assumed_in_silence():
     assert "who lives there" in limit["assumed"] and limit["main_home"]
 
 
+def test_values_that_small_models_send():
+    _, answer = ask("Studio for 2 in Talence, 2 nights in my second home?", call("estimate_price", area="Talence", guests=2, home="studio", beds=""),
+                    call("rental_limit", area="Talence", nights=2, price_per_night=2, main_home=False), say("Done."))
+    studio, second_home = (c["result"] for c in answer.calls)
+    assert studio["home"]["kind"] == "flat" and studio["home"]["bedrooms"] == 0
+    assert "call again" in second_home["check"]
+    q = {"call": {"tool": "estimate_price", "args": {"area": "Talence", "guests": 2, "bedrooms": 0}}}
+    assert same_call(q, answer.calls[0])
+
+
 def test_agent_uses_the_result_of_a_tool():
     price = tools.estimate_price(**FLAT)["price_per_night"]
     agent, answer = ask("Flat for 4, 2 bedrooms, Chartrons?", call("estimate_price", **FLAT), say(f"About {price} € a night."))
@@ -128,6 +139,21 @@ def test_number_of_nights_is_not_a_price():
     assert [c["failed"] for c in answer.calls] == [True, False]
     _, answer = ask("My main home in Pessac, 130 € a night, 130 nights?", call("rental_limit", **limit, price_per_night=130), say("Done."))
     assert not answer.calls[0]["failed"]
+
+
+@pytest.mark.parametrize(("question", "accepted"), [
+    ("I rent my flat in Pessac when I travel, 80 € a night, 99 nights.", False), ("J'habite à Pessac, 80 € la nuit, 99 nuits.", False),
+    ("Second home in Pessac, 80 € a night, 99 nights.", True), ("Je n'habite pas mon appartement de Pessac : 80 € la nuit, 99 nuits.", True),
+])
+def test_a_second_home_has_to_be_in_the_question(question, accepted):
+    _, answer = ask(question, call("rental_limit", area="Pessac", nights=99, price_per_night=80, main_home=False), say("Done."))
+    assert answer.calls[0]["failed"] != accepted
+
+
+def test_agent_answers_in_the_language_of_the_question():
+    agent, answer = ask("Is the limit for me?", say("La limite est pour vous."), say("The limit is for you."))
+    assert answer.first_text == "La limite est pour vous." and answer.text == "The limit is for you."
+    assert "in English" in agent.seen[-1]["content"]
 
 
 def test_agent_survives_a_tool_that_does_not_exist():
@@ -170,3 +196,6 @@ def test_language_of_an_answer():
     assert language("Le prix est de 148 € pour une nuit aux Chartrons.") == "fr"
     assert language("The price of a night in La Bastide is 148 €.") == "en"
     assert language("99 € par nuit.") == "fr"
+    assert language("148 €") is None
+    for q in [q for group in QUESTIONS.values() for q in group]:
+        assert language(q["question"]) in (None, q["lang"]), q["id"]
