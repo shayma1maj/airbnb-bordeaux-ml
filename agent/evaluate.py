@@ -10,8 +10,8 @@ from pathlib import Path
 from agent import tools
 from agent.agent import evidence, numbers_in, unsupported_numbers
 
-FRENCH = {"le", "la", "les", "des", "une", "est", "pour", "vous", "et", "je", "avec", "dans", "sur", "pas", "votre"}
-ENGLISH = {"the", "is", "for", "you", "and", "with", "of", "in", "your", "this", "not", "to", "are", "can"}
+FRENCH = {"le", "la", "les", "des", "une", "est", "pour", "vous", "et", "je", "avec", "dans", "sur", "pas", "votre", "par", "nuit"}
+ENGLISH = {"the", "is", "for", "you", "and", "with", "of", "in", "your", "this", "not", "to", "are", "can", "per", "night"}
 QUESTIONS = json.loads((Path(__file__).resolve().parent / "questions.json").read_text(encoding="utf-8"))
 
 

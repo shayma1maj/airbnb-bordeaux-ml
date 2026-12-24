@@ -11,7 +11,7 @@ from agent.evaluate import QUESTIONS, language, reference, same_call, score
 from agent.server import server
 from api.model import get_model
 
-FLAT = {"area": "Chartrons", "guests": 4, "bedrooms": 2}
+FLAT = {"area": "Chartrons", "guests": 4, "bedrooms": 2, "home": "flat"}
 CHARTRONS = "Chartrons - Grand Parc - Jardin Public"
 
 
@@ -80,10 +80,21 @@ def test_server_explains_errors_to_the_model():
     async def run():
         async with Client(server) as client:
             names = {t.name for t in (await client.list_tools()).tools}
-            return names, await client.call_tool("estimate_price", {"area": "Paris", "guests": 2})
+            return names, await client.call_tool("estimate_price", {"area": "Paris", "guests": 2, "home": "flat"})
     names, answer = asyncio.run(run())
     assert {"estimate_price", "compare_areas", "rental_limit", "area_activity"} <= names
     assert answer.is_error and "only covers these areas" in answer.content[0].text
+
+
+def test_nothing_important_is_assumed_in_silence():
+    """The kind of home and the main home change the answer, so the result says what was assumed when they are missing."""
+    _, answer = ask("House for 6 in Eysines?", call("estimate_price", area="Eysines", guests=6),
+                    call("estimate_price", area="Eysines", guests=6, home="house"), call("rental_limit", area="Eysines", nights=9, price_per_night=6),
+                    say("Done."))
+    flat, house, limit = (c["result"] for c in answer.calls)
+    assert "for a flat" in flat["assumed"] and flat["home"]["kind"] == "flat"
+    assert "assumed" not in house and house["home"]["kind"] == "house"
+    assert "who lives there" in limit["assumed"] and limit["main_home"]
 
 
 def test_agent_uses_the_result_of_a_tool():
@@ -102,16 +113,16 @@ def test_agent_corrects_an_invented_number():
 
 
 def test_agent_cannot_give_an_invented_price_to_a_tool():
-    limit = {"area": "Pessac", "nights": 100}
+    limit = {"area": "Pessac", "nights": 100, "main_home": True}
     price = tools.estimate_price("Pessac", 2)["price_per_night"]
     _, answer = ask("Flat for 2 in Pessac, my main home, 100 nights. My income?", call("rental_limit", **limit, price_per_night=333),
-                    call("estimate_price", area="Pessac", guests=2), call("rental_limit", **limit, price_per_night=price), say("Done."))
+                    call("estimate_price", area="Pessac", guests=2, home="flat"), call("rental_limit", **limit, price_per_night=price), say("Done."))
     assert [c["failed"] for c in answer.calls] == [True, False, False]
     assert answer.calls[2]["result"]["income_without_limit"] == 100 * price
 
 
 def test_number_of_nights_is_not_a_price():
-    limit = {"area": "Pessac", "nights": 130}
+    limit = {"area": "Pessac", "nights": 130, "main_home": True}
     _, answer = ask("My main home in Pessac, 100 € a night, 130 nights?", call("rental_limit", **limit, price_per_night=130),
                     call("rental_limit", **limit, price_per_night=100), say("Done."))
     assert [c["failed"] for c in answer.calls] == [True, False]
@@ -133,7 +144,7 @@ def test_numbers_are_read_in_both_languages():
 
 
 def test_questions_have_a_right_answer():
-    for q in QUESTIONS["dev"] + QUESTIONS["test"]:
+    for q in [q for group in QUESTIONS.values() for q in group]:
         if q["kind"] == "outside":
             continue
         name, arguments = reference(q)
@@ -144,13 +155,13 @@ def test_questions_have_a_right_answer():
 
 
 def test_score():
-    q = QUESTIONS["test"][16]  # Talence or Pessac
+    q = next(q for q in QUESTIONS["first test"] if q["id"] == "t17")  # Talence or Pessac
     name, arguments = reference(q)
-    done = call(name, **json.loads(json.dumps(arguments)))
+    done = call(name, home="flat", **json.loads(json.dumps(arguments)))
     assert score(q, ask(q["question"], done, say("Talence is more expensive than Pessac."))[1])["right answer"]
     assert not score(q, ask(q["question"], done, say("Pessac is more expensive than Talence."))[1])["right answer"]
     assert not score(q, ask(q["question"], say("Talence."))[1])["right answer"]
-    one_by_one = [call("estimate_price", area=a, guests=4, bedrooms=2) for a in ("Talence", "Pessac")]
+    one_by_one = [call("estimate_price", area=a, guests=4, bedrooms=2, home="flat") for a in ("Talence", "Pessac")]
     assert score(q, ask(q["question"], *one_by_one, say("Talence is more expensive than Pessac."))[1])["right answer"]
     assert not score(q, ask(q["question"], one_by_one[0], say("Talence is more expensive than Pessac."))[1])["right call"]
 
@@ -158,3 +169,4 @@ def test_score():
 def test_language_of_an_answer():
     assert language("Le prix est de 148 € pour une nuit aux Chartrons.") == "fr"
     assert language("The price of a night in La Bastide is 148 €.") == "en"
+    assert language("99 € par nuit.") == "fr"

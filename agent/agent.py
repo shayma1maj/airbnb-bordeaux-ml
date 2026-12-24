@@ -29,7 +29,7 @@ Rules:
 - Call the tools straight away with what the user said and nothing more. Do not ask for more details: when something is missing, leave it empty, the tool uses a usual value and tells you which one. Say in your answer what was assumed.
 - If the question needs two tools, call them one after the other. For example, estimate the price first, then apply the limit on nights. Say which price and how many nights you used.
 - If a tool returns an error, read it, correct the call and try again. If it cannot be done, say so.
-- The tools only know Airbnb homes around Bordeaux in 2026. For another city, hotels, the future, or advice about buying or taxes, say that you cannot answer and give no number.
+- The tools only know Airbnb homes around Bordeaux in 2026. For another city, hotels, the future, or advice about buying or taxes, do not call a tool: say that you cannot answer and give no number.
 - For a listing, always give its name, its price and its link.
 - Answer in two or three short sentences, with prices in euros. A question in English gets an answer in English, a question in French gets an answer in French."""
 
@@ -145,7 +145,8 @@ class Agent:
         wrong = made_up_price(question, answer.calls, arguments)
         try:
             if wrong:
-                text = f"Error: {arguments[wrong]} is not a price given by the user or by a tool. Use the price of the user or call estimate_price."
+                text = (f"Error: {arguments[wrong]} is not a price given by the user or by a tool. Read the question again: "
+                        "if the user gave the price of a night, use it. If not, call estimate_price.")
                 failed = True
             else:
                 result = await self.tools.call_tool(name, arguments)
