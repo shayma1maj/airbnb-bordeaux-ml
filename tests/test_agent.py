@@ -2,12 +2,14 @@
 import asyncio
 import json
 
+import pandas as pd
 import pytest
 from mcp import Client
 
 from agent import tools
-from agent.agent import Agent, language, numbers_in, unsupported_numbers
-from agent.evaluate import QUESTIONS, reference, same_call, score
+from agent.agent import Agent, home_in, is_forecast, language, numbers_in, unsupported_numbers
+from agent.evaluate import QUESTIONS, guesses, reference, same_call, score
+from agent.price_changes import compare
 from agent.server import server
 from api.model import get_model
 
@@ -89,7 +91,7 @@ def test_server_explains_errors_to_the_model():
 
 def test_nothing_important_is_assumed_in_silence():
     """The kind of home and the main home change the answer, so the result says what was assumed when they are missing."""
-    _, answer = ask("House for 6 in Eysines?", call("estimate_price", area="Eysines", guests=6),
+    _, answer = ask("6 guests in Eysines?", call("estimate_price", area="Eysines", guests=6),
                     call("estimate_price", area="Eysines", guests=6, home="house"), call("rental_limit", area="Eysines", nights=9, price_per_night=6),
                     say("Done."))
     flat, house, limit = (c["result"] for c in answer.calls)
@@ -150,6 +152,59 @@ def test_a_second_home_has_to_be_in_the_question(question, accepted):
     assert answer.calls[0]["failed"] != accepted
 
 
+@pytest.mark.parametrize(("question", "home"), [
+    ("Une chambre dans ma maison à Mérignac", "house"), ("Maison de ville à Talence", "townhouse"), ("A studio flat in Cenon", "studio"),
+    ("Mon T3 à Bègles", "flat"), ("Une maison d'hôtes à Bruges", "guesthouse"), ("Is a flat or a house more expensive?", None), ("For 4 guests?", None),
+])
+def test_kind_of_home_in_a_question(question, home):
+    assert home_in(question) == home
+
+
+def test_a_house_cannot_be_forgotten():
+    house = {"area": "Mérignac", "guests": 2, "private_room": True}
+    _, answer = ask("Une chambre dans ma maison à Mérignac pour 2 ?", call("estimate_price", **house), call("estimate_price", **house, home="house"), say("Ok."))
+    assert [c["failed"] for c in answer.calls] == [True, False] and "home set to house" in answer.calls[0]["result"]
+    _, answer = ask("Studio in Talence for 2?", call("estimate_price", area="Talence", guests=2, home="flat"),
+                    call("estimate_price", area="Talence", guests=2, home="flat", bedrooms=0), say("Ok."))
+    assert [c["failed"] for c in answer.calls] == [True, False]
+    _, answer = ask("A room in my loft in Talence for 2?", call("estimate_price", area="Talence", guests=2, private_room=True), say("Ok."))
+    assert not answer.calls[0]["failed"]  # the data has no room in a loft
+
+
+def test_price_of_the_user_is_kept():
+    limit = {"area": "Caudéran", "nights": 200, "private_room": True}
+    _, answer = ask("Je loue 40 € la nuit une chambre chez moi à Caudéran, 200 nuits par an.", call("estimate_price", area="Caudéran", guests=1, private_room=True),
+                    call("rental_limit", **limit, price_per_night=42), call("rental_limit", **limit, price_per_night=40), say("Ok."))
+    assert [c["failed"] for c in answer.calls] == [False, True, False] and "40 euros" in answer.calls[1]["result"]
+
+
+@pytest.mark.parametrize(("question", "forecast"), [
+    ("Will prices in Talence go up next summer?", True), ("Quel sera le prix moyen d'une nuit à Bordeaux en 2035 ?", True),
+    ("Les prix vont monter à Pessac ?", True), ("Give me your forecast for Cenon.", True), ("Is the activity going up in Talence?", False),
+    ("L'activité baisse au centre-ville ?", False), ("Next year I will rent my flat 90 nights. How much do I earn?", False),
+    ("Quel est le prix habituel à Paris ?", False),
+])
+def test_questions_about_what_will_happen(question, forecast):
+    assert is_forecast(question) == forecast
+
+
+def test_agent_does_not_predict():
+    question, facts = "Will prices in Talence go up next summer?", tools.area_activity("Talence")
+    guess = f"Yes, activity is up {facts['change_percent']}%, so prices should go up."
+    honest = f"I cannot predict prices. In 2026 the price of the same homes went up {facts['price_change_percent']}%."
+    agent, answer = ask(question, call("area_activity", area="Talence"), say(guess), say(honest))
+    assert answer.text == honest and "cannot predict it" in agent.seen[-1]["content"]
+    q = {"kind": "future", "question": question, "lang": "en"}
+    assert score(q, answer)["right answer"] and not score(q, answer, guess)["right answer"]
+    assert guesses("I cannot predict it. Prices will probably go up.") and not guesses("I cannot say if prices will go up.")
+
+
+def test_price_change_only_looks_at_the_same_homes():
+    before = pd.DataFrame({"area": "Talence", "price": 100.0}, index=range(60))
+    after = pd.DataFrame({"area": "Talence", "price": [110.0] * 60 + [900.0] * 60}, index=range(120))
+    assert compare(before, after).loc["Talence"].tolist() == [60, 10.0]
+
+
 def test_agent_answers_in_the_language_of_the_question():
     agent, answer = ask("Is the limit for me?", say("La limite est pour vous."), say("The limit is for you."))
     assert answer.first_text == "La limite est pour vous." and answer.text == "The limit is for you."
@@ -171,7 +226,7 @@ def test_numbers_are_read_in_both_languages():
 
 def test_questions_have_a_right_answer():
     for q in [q for group in QUESTIONS.values() for q in group]:
-        if q["kind"] == "outside":
+        if q["kind"] in ("outside", "future"):
             continue
         name, arguments = reference(q)
         if name != "search_listings":

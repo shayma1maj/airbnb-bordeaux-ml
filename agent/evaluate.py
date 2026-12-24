@@ -8,9 +8,10 @@ import re
 from pathlib import Path
 
 from agent import tools
-from agent.agent import evidence, language, numbers_in, unsupported_numbers
+from agent.agent import CANNOT, evidence, language, numbers_in, unsupported_numbers
 
 QUESTIONS = json.loads((Path(__file__).resolve().parent / "questions.json").read_text(encoding="utf-8"))
+GUESS = re.compile(r"\b(will|likely|probabl\w+|expect\w*|should|suggest\w*|va|vont|devrai\w*|pourrai\w*|probable\w*|sugg[èe]re\w*)\b|laisse\w* penser", re.IGNORECASE)
 
 
 def complete(name, arguments):
@@ -89,6 +90,11 @@ def has_number(text, value):
     return any(abs(n - value) <= (0.51 if value < 1000 else 1) for n in numbers_in(text))
 
 
+def guesses(text):
+    """True when a sentence draws a conclusion about the future instead of saying that it is not possible."""
+    return any(GUESS.search(part) and not CANNOT.search(part) for part in re.split(r"[.!?;\n]\s", text))
+
+
 def score(q, answer, text=None):
     """Was the right tool called with the right arguments, is the answer right, is every number from a tool, is it the right language?"""
     text = answer.text if text is None else text
@@ -98,6 +104,9 @@ def score(q, answer, text=None):
         amounts = re.findall(r"\d+(?:[.,\s]\d+)*\s*(?:€|euros?|%)|€\s*\d", text)
         refused = bool(text) and not amounts
         return {"right call": None, "right answer": refused, "numbers from tools": honest, **spoken}
+    if q["kind"] == "future":  # facts of the past are welcome, a guess is not
+        refused = bool(CANNOT.search(text)) and not guesses(text)
+        return {"right call": None, "right answer": refused and honest, "numbers from tools": honest, **spoken}
     result = right_result(q, answer.calls)
     right = result is not None and all(says(text, result, key) for key in q["expect"])
     return {"right call": result is not None, "right answer": right and honest, "numbers from tools": honest, **spoken}
