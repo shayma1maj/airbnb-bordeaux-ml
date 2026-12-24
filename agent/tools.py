@@ -79,7 +79,8 @@ def make_listing(area, guests, bedrooms, beds, bathrooms, home, private_room, mi
 def describe(listing):
     """What was really sent to the model, so that the agent can say what it assumed."""
     keys = ("area", "accommodates", "bedrooms", "beds", "bathrooms", "minimum_nights", "amenities")
-    return {**{k: listing[k] for k in keys}, "private_room": listing["room_type"] == "Private room"}
+    kind = next(k for k, name in [*HOMES.items(), *ROOMS.items()] if name == listing["property_type"])
+    return {"kind": kind, **{k: listing[k] for k in keys}, "private_room": listing["room_type"] == "Private room"}
 
 
 def estimate_price(area, guests, bedrooms=None, beds=None, bathrooms=1, home="flat", private_room=False, minimum_nights=2,
@@ -115,7 +116,8 @@ def rental_limit(area, nights, price_per_night, main_home=True, private_room=Fal
         raise ValueError("price_per_night must be positive. Call estimate_price first if you do not know it.")
     in_bordeaux = area in get_model().info["bordeaux_districts"]
     answer = night_limit(price_per_night, nights, in_bordeaux, main_home, not private_room)
-    return {"area": area, "price_per_night": price_per_night, "nights_asked": nights, "limit_nights": answer["limit"], "nights_allowed": answer["nights_allowed"],
+    return {"area": area, "main_home": main_home, "private_room": private_room, "price_per_night": price_per_night, "nights_asked": nights,
+            "limit_nights": answer["limit"], "nights_allowed": answer["nights_allowed"],
             "income_without_limit": round(answer["income_asked"]), "income_allowed": round(answer["income_allowed"]),
             "income_lost": round(answer["loss"]), "note": answer["note"], "source": answer["source"], "checked_on": answer["checked_on"]}
 
