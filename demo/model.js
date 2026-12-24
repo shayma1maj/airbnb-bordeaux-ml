@@ -17,6 +17,11 @@ function distanceToCenter(lat, lon) {
   return 6371 * 2 * Math.asin(Math.sqrt(a));
 }
 
+function sizeGroup(roomType, guests) {
+  if (roomType === "Private room") return "private room";
+  return guests <= 2 ? "1 to 2 guests" : guests <= 4 ? "3 to 4 guests" : "5 guests or more";
+}
+
 export class PriceModel {
   constructor(file, info) {
     const learner = file.learner;
@@ -63,7 +68,7 @@ export class PriceModel {
   estimate(listing) {
     const x = this.row(listing);
     const log = this.logPrice(x);
-    const [low, high] = this.info.range_log;
+    const [low, high] = this.info.range_log[sizeGroup(listing.room_type, listing.accommodates)];
     const parts = new Float64Array(x.length);
     for (const t of this.trees) shapley(t, x, parts);
     const groups = new Map();

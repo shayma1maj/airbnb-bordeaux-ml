@@ -51,7 +51,7 @@ class Effect(BaseModel):
 
 class Estimate(BaseModel):
     price: float
-    low: float = Field(description="On the test set, 76% of the listings were between low and high")
+    low: float = Field(description="The range is made to hold 80% of the real prices. It holds 78% of them on the test set")
     high: float
     starting_price: float = Field(description="Price of an average listing, before the effects")
     effects: list[Effect] = Field(description="Effect of each feature on the price, biggest first")

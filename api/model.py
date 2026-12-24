@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
-from api.features import AMENITIES, to_matrix
+from api.features import AMENITIES, size_group, to_matrix
 
 MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
 
@@ -35,7 +35,7 @@ class PriceModel:
         # one value per column, plus the starting point of the model at the end
         parts = self.booster.predict(X, pred_contribs=True)[0]
         log_price = float(parts.sum())
-        low, high = self.info["range_log"]
+        low, high = self.info["range_log"][size_group(row["room_type"], row["accommodates"])]
 
         effects = {}
         for column, value in zip(self.info["columns"], parts[:-1]):

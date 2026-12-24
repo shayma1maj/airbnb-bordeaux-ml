@@ -33,6 +33,10 @@ Rules:
 - For a listing, always give its name, its price and its link.
 - Answer in two or three short sentences, with prices in euros. A question in English gets an answer in English, a question in French gets an answer in French."""
 
+FRENCH = {"le", "la", "les", "des", "une", "est", "pour", "vous", "et", "je", "avec", "dans", "sur", "pas", "votre", "par", "nuit"}
+ENGLISH = {"the", "is", "for", "you", "and", "with", "of", "in", "your", "this", "not", "to", "are", "can", "per", "night"}
+SECOND_HOME = re.compile(r"second|holiday|vacation|vacances|investment|locatif|(not|never|n't) live|n'(y )?(habite|vis) (pas|plus)"
+                         r"|not my main|pas ma résidence", re.IGNORECASE)
 NUMBER = re.compile(r"\d+(?:[ \u00a0\u202f.,]\d+)*")
 
 
@@ -71,6 +75,13 @@ def unsupported_numbers(answer, sources):
     return [n for n in numbers_in(answer) if n > 3 and not is_known(n, known)]
 
 
+def language(text):
+    """"fr", "en", or None when the text is too short to know."""
+    words = re.findall(r"[a-zà-ÿ]+", text.lower())
+    french, english = (sum(w in known for w in words) for known in (FRENCH, ENGLISH))
+    return None if french == english else "fr" if french > english else "en"
+
+
 def evidence(question, calls):
     """Where a number may come from: the question and the results of the tools."""
     return [question] + [c["result"] for c in calls if not c["failed"]]
@@ -89,10 +100,34 @@ def made_up_price(question, calls, arguments):
     return None
 
 
+def refuse(question, calls, arguments):
+    """Why a call is not accepted, None when it is fine."""
+    wrong = made_up_price(question, calls, arguments)
+    if wrong:
+        return (f"Error: {arguments[wrong]} is not a price given by the user or by a tool. Read the question again: "
+                "if the user gave the price of a night, use it. If not, call estimate_price.")
+    # saying that the limit does not apply when it does is the worst mistake, so a second home has to be written in the question
+    if arguments.get("main_home") is False and not arguments.get("private_room") and not SECOND_HOME.search(question):
+        return "Error: the user did not say that it is a second home. Call again with main_home true."
+    return None
+
+
+def to_correct(question, text, unsupported):
+    """What the model has to change in its answer, None when it is fine."""
+    if unsupported:
+        wrong = ", ".join(f"{n:g}" for n in unsupported)
+        return (f"These numbers do not come from the tools: {wrong}. Write the answer again "
+                "with only the numbers given by the tools, or call a tool to get them.")
+    asked, answered = language(question), language(text)
+    if asked and answered and asked != answered:
+        return f"The question is in {'French' if asked == 'fr' else 'English'}. Write the same answer in this language."
+    return None
+
+
 @dataclass
 class Answer:
     text: str = ""
-    first_text: str = ""  # before the check of the numbers
+    first_text: str = ""  # before the checks
     calls: list = field(default_factory=list)
     unsupported: list = field(default_factory=list)
     seconds: float = 0.0
@@ -129,25 +164,22 @@ class Agent:
                 continue
             answer.text = (message.get("content") or "").strip()
             answer.unsupported = unsupported_numbers(answer.text, evidence(question, answer.calls))
-            if answer.first_text or not answer.unsupported or not self.use_tools:
+            change = to_correct(question, answer.text, answer.unsupported)
+            if answer.first_text or not change or not self.use_tools:
                 break
-            # one chance to correct a number that no tool gave
+            # one chance to correct the answer
             answer.first_text = answer.text
-            wrong = ", ".join(f"{n:g}" for n in answer.unsupported)
-            messages.append({"role": "user", "content": f"These numbers do not come from the tools: {wrong}. Write the answer again "
-                                                        "with only the numbers given by the tools, or call a tool to get them."})
+            messages.append({"role": "user", "content": change})
         answer.first_text = answer.first_text or answer.text
         answer.seconds = time.time() - start
         return answer
 
     async def run_tool(self, function, answer, question):
         name, arguments = function["name"], function.get("arguments") or {}
-        wrong = made_up_price(question, answer.calls, arguments)
+        refused = refuse(question, answer.calls, arguments)
         try:
-            if wrong:
-                text = (f"Error: {arguments[wrong]} is not a price given by the user or by a tool. Read the question again: "
-                        "if the user gave the price of a night, use it. If not, call estimate_price.")
-                failed = True
+            if refused:
+                text, failed = refused, True
             else:
                 result = await self.tools.call_tool(name, arguments)
                 text, failed = result.content[0].text, bool(result.is_error)

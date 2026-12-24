@@ -20,7 +20,8 @@ HOMES = {"flat": "Entire rental unit", "house": "Entire home", "townhouse": "Ent
          "villa": "Entire villa", "guesthouse": "Entire guesthouse"}
 # places people say, and the district they are in
 PLACES = {"saint pierre": "Centre ville (Bordeaux)", "quinconces": "Centre ville (Bordeaux)", "bacalan": "Bordeaux Maritime",
-          "bassins a flot": "Bordeaux Maritime", "gare saint jean": "Bordeaux Sud"}
+          "bassins a flot": "Bordeaux Maritime", "gare saint jean": "Bordeaux Sud",
+          "saint jean station": "Bordeaux Sud", "saint jean train station": "Bordeaux Sud"}
 ROOMS = {"flat": "Private room in rental unit", "house": "Private room in home", "townhouse": "Private room in townhouse"}
 
 

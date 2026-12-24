@@ -14,7 +14,7 @@ from sklearn.metrics import mean_absolute_error, r2_score
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit
 from xgboost import XGBRegressor
 
-from api.features import CATEGORIES, NUMBERS, from_inside_airbnb, to_matrix
+from api.features import CATEGORIES, NUMBERS, from_inside_airbnb, size_group, to_matrix
 
 SNAPSHOT = "2026-09-17"
 OTHER_DATES = ["2026-03-25", "2026-06-22"]
@@ -63,6 +63,44 @@ def scores(price, predicted):
             "median_error_pct": round(float(np.median(error) * 100), 1)}
 
 
+def groups_of(data):
+    return pd.Series([size_group(r, g) for r, g in zip(data["room_type"], data["accommodates"])], index=data.index)
+
+
+def make_ranges(data, columns, params):
+    """80% range around the price (cross conformal prediction).
+
+    Each error comes from a model that has never seen the host, then every size of home gets its own range.
+    """
+    X, y = to_matrix(data, columns), np.log(data["price"])
+    error = pd.Series(0.0, index=data.index)
+    for a, b in GroupKFold(5).split(X, groups=data["host_id"]):
+        error.iloc[b] = y.iloc[b] - make_model(columns, **params).fit(X.iloc[a], y.iloc[a]).predict(X.iloc[b])
+    limits = error.groupby(groups_of(data)).quantile([0.1, 0.9]).unstack()
+    return {group: [round(float(low), 4), round(float(high), 4)] for group, (low, high) in limits.iterrows()}
+
+
+def is_inside(data, log_price, ranges):
+    limits = np.array([ranges[g] for g in groups_of(data)])
+    error = np.log(data["price"]) - log_price
+    return (error >= limits[:, 0]) & (error <= limits[:, 1])
+
+
+def check_ranges(data, columns, params, rounds=16):
+    """One split can be lucky or not, so the range is checked on several splits by host."""
+    shares = []
+    for seed in range(rounds):
+        a, b = next(GroupShuffleSplit(1, test_size=0.15, random_state=seed).split(data, groups=data["host_id"]))
+        known, new = data.iloc[a], data.iloc[b]
+        guess = make_model(columns, **params).fit(to_matrix(known, columns), np.log(known["price"])).predict(to_matrix(new, columns))
+        inside = is_inside(new, guess, make_ranges(known, columns, params))
+        shares.append({"all": inside.mean(), **inside.groupby(groups_of(new)).mean()})
+    shares = pd.DataFrame(shares) * 100
+    average = {group: round(float(value), 1) for group, value in shares.mean().items()}
+    return {"splits": rounds, "average_pct": average.pop("all"), "lowest_pct": round(float(shares["all"].min()), 1),
+            "highest_pct": round(float(shares["all"].max()), 1), "by_group_pct": average}
+
+
 def main():
     data = load(SNAPSHOT)
     # rare property types are grouped, rare towns are only described by their position
@@ -91,19 +129,23 @@ def main():
     print("Validation, price never goes down with size:", scores(val["price"], np.exp(model.predict(X["val"]))))
     print("Validation, without this rule:             ", scores(val["price"], np.exp(free.predict(X["val"]))))
 
-    # 80% range, from the errors made on the validation set
-    error = np.log(val["price"]) - model.predict(X["val"])
-    low, high = np.quantile(error, [0.1, 0.9])
+    # the test set is not used to build the ranges
+    known_hosts = pd.concat([train, val])
+    ranges = make_ranges(known_hosts, columns, best)
+    checked = check_ranges(known_hosts, columns, best)
+    print("Ranges:", ranges, "\nHomes inside their range:", checked)
 
     centers = train.groupby("area")[["latitude", "longitude"]].median()
     known = test[test["area"].isin(centers.index)]
     at_center = known.assign(latitude=known["area"].map(centers["latitude"]), longitude=known["area"].map(centers["longitude"]))
-    guess = np.exp(model.predict(X["test"]))
+    log_guess = model.predict(X["test"])
+    guess = np.exp(log_guess)
+    inside = is_inside(test, log_guess, ranges)
     report = {
         "exact_position": scores(test["price"], guess),
         "area_only": scores(known["price"], np.exp(model.predict(to_matrix(at_center, columns)))),
         "always_the_median_price": scores(test["price"], np.full(len(test), train["price"].median())),
-        "share_inside_the_range_pct": round(float(test["price"].between(guess * np.exp(low), guess * np.exp(high)).mean() * 100), 1),
+        "share_inside_the_range_pct": round(float(inside.mean() * 100), 1),
     }
     print("Test:", json.dumps(report, indent=2))
 
@@ -122,7 +164,7 @@ def main():
     out.mkdir(exist_ok=True)
     model.get_booster().save_model(out / "price_model.json")
     info = {
-        "snapshot": SNAPSHOT, "settings": best, "columns": columns, "range_log": [round(float(low), 4), round(float(high), 4)],
+        "snapshot": SNAPSHOT, "settings": best, "columns": columns, "range_log": ranges, "range_check": checked,
         "areas": {a: [round(float(r["latitude"]), 5), round(float(r["longitude"]), 5)] for a, r in centers.iterrows()},
         "bordeaux_districts": sorted(BORDEAUX & set(centers.index)),
         "room_types": [c.split("=", 1)[1] for c in columns if c.startswith("room_type=")],

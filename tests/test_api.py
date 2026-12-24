@@ -35,6 +35,14 @@ def test_price_is_inside_its_range():
     assert 60 < a["price"] < 400
 
 
+def test_the_range_depends_on_the_size_of_the_home():
+    room = {"room_type": "Private room", "property_type": "Private room in rental unit", "accommodates": 2, "bedrooms": 1}
+    homes = [room, {"accommodates": 2, "bedrooms": 1}, {"accommodates": 4}, {"accommodates": 8, "bedrooms": 4}]
+    widths = [a["high"] / a["low"] for a in (ask(**h) for h in homes)]
+    assert len({round(w, 2) for w in widths}) == 4
+    assert min(widths) == widths[1]  # the price of a small home is the easiest to guess
+
+
 def test_effects_give_back_the_price():
     a = ask()
     total = a["starting_price"] * np.prod([1 + e["percent"] / 100 for e in a["effects"]])
