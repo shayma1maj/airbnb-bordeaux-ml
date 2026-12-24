@@ -2,11 +2,26 @@
 
 [![tests](https://github.com/shayma1maj/airbnb-bordeaux-ml/actions/workflows/tests.yml/badge.svg)](https://github.com/shayma1maj/airbnb-bordeaux-ml/actions/workflows/tests.yml)
 
+How much is a night in Bordeaux worth, and why? This project answers with 7,613 Airbnb listings, from the raw data to a page that anyone can use.
+
+[![Price of the same flat in each district of Bordeaux, and what makes it go up or down](images/price_map.svg)](https://huggingface.co/spaces/shayma1maj/bordeaux-airbnb-prices)
+
 **[Try the demo](https://huggingface.co/spaces/shayma1maj/bordeaux-airbnb-prices)**: the price of a home in each district, why, and a search with a sentence.
 
-Machine learning project on the public [Inside Airbnb](https://insideairbnb.com/) data for Bordeaux (listings collected in September 2026), built step by step with the CRISP-DM method.
+| Question | What I found |
+|---|---|
+| What is a listing worth? | Half of the predicted prices are less than 18% away from the real one (R² 0.71) |
+| Did the 90 night rule of 2026 work? | A simple comparison gives a drop of 23% for the hosts it targets, but only 8% is left without the older trend |
+| Who holds the market? | 1.8% of the hosts have 15% of the entire homes and 21% of the revenue |
+| Can I just ask? | An AI agent answers from the models, with 38 right answers out of 42 on new questions |
 
-The project started as part of the Advanced Machine Learning course at ESPRIM (4DS2, 2026-2027), and I keep extending it on my own.
+An answer of the agent, from its final test:
+
+> **I live in a one bedroom flat for 2 in Bordeaux Sud and want to rent it 115 nights. How much can I make with the limit?**
+>
+> With a price of 89 euros per night, you can rent your one-bedroom flat in Bordeaux Sud for 90 nights due to the yearly limit. This would generate an income of 8,010 euros, while renting for the full 115 nights without the limit would have earned you 10,235 euros.
+
+The data comes from [Inside Airbnb](https://insideairbnb.com/) and was collected in September 2026. The project started as part of the Advanced Machine Learning course at ESPRIM (4DS2, 2026-2027), and I keep extending it on my own. I used an AI assistant for a good part of the code and of the texts, mostly for the later parts such as the web page, the API and the agent.
 
 ## The question
 
@@ -59,6 +74,16 @@ I used SHAP to see how much each feature pushes the predicted price up or down. 
 The Gradio app shows the same kind of chart for every estimate, so a host can see why the model suggests that price.
 
 ![Average effect of each feature on the predicted price, measured with SHAP](images/shap_average_effect.png)
+
+## The market in SQL
+
+The folder `sql/` answers three questions with SQL. DuckDB reads the file of Inside Airbnb directly, so there is no database to install. The cleaning rules are written again in SQL and find the same 7,613 listings as the Python code, which is a good check of both.
+
+- A high price is not a high income. An entire home in Caudéran costs 155 € a night, the second highest price of the 24 areas compared, but it is only 23rd for the yearly revenue, with 12 nights rented. Floirac is 18th for the price and first for the revenue, with 66 nights.
+- 1.8% of the hosts rent five entire homes or more. They have 15% of the homes and 21% of the revenue.
+- Some well rated homes cost 40% less than the similar ones, or even less. The third query finds them.
+
+These are medians for the areas, and the nights and the revenue are estimated by Inside Airbnb from the number of reviews.
 
 ## What the guest reviews say
 
@@ -128,7 +153,9 @@ The model is served by a small FastAPI service in `api/`:
 | `GET /activity/{area}` | Reviews per month in a district or town |
 | `GET /options` | Accepted areas, types of places and amenities |
 
-On the test set 76% of the real prices are inside the range. The model is trained on September 2026 and guesses 6% too high on listings from March 2026, and 4% on June, so it has to be trained again with each new file.
+The range is made to hold 80% of the real prices. It comes from the errors made on hosts that the model has never seen (conformal prediction), and each size of home has its own, because a private room or a large house is harder to guess than a small flat. It holds 78% of the prices of the test set. One test set can be lucky or not, so I did the same on 16 other splits by host: 79% on average, from 76.5% to 82.4%, and between 78% and 80% for each size of home.
+
+The model is trained on September 2026 and guesses 6% too high on listings from March 2026, and 4% on June, so it has to be trained again with each new file.
 
 Each change on GitHub runs the tests, builds the Docker image, starts it and asks it for a price.
 
@@ -138,20 +165,22 @@ Everything above needs a notebook, a form or an API. The last part lets a host o
 
 `agent/server.py` is an MCP server, a standard way to give tools to an assistant. It has five tools built on the models of the project: the price of a home, the comparison of areas, the limit on nights, the activity of an area and the search in the listings. `agent/agent.py` is a small agent that uses them. It runs with an open language model, Qwen 3.5, through Ollama. There is no key and nothing to pay.
 
-A language model can invent a number and sound sure, so two checks are done by code. A price given to a tool must come from the user or from another tool, and every number of the answer must come from the question or from a tool. If not, the model has to write its answer again.
+A language model can invent a number and sound sure, so four checks are done by code. A price given to a tool must come from the user or from another tool. A home is only a second home when the question says so. Every number of the answer must come from the question or from a tool, and the answer must be in the language of the question. If not, the model has to correct itself.
 
-I wrote 104 questions in English and French. The first 62 were used to improve the agent, and the last 42 were asked once at the end, in `agent_evaluation.ipynb`.
+I wrote 146 questions in English and French. The first 104 were used to improve the agent, and the last 42 were asked once at the end, in `agent_evaluation.ipynb`.
 
 | | Qwen 3.5, 9B | Qwen 3.5, 4B |
 |---|---|---|
-| Right answers | 37 of 42 (88%) | 35 of 42 (83%) |
-| Right tool with the right arguments | 32 of 37 | 31 of 37 |
-| Every number comes from a tool or from the question | 42 of 42 | 41 of 42 |
-| Median time on a free Colab GPU | 6.5 s | 4.0 s |
+| Right answers | 38 of 42 (90%) | 34 of 42 (81%) |
+| Right tool with the right arguments | 34 of 37 | 31 of 37 |
+| Every number comes from a tool or from the question | 42 of 42 | 42 of 42 |
+| Median time on a free Colab GPU | 6.4 s | 3.7 s |
 
-With 42 questions, the real rate of the 9B model is somewhere between 75% and 95%. Both models refuse what the project cannot answer, such as a price in another city or in 2035. Asked alone, without the tools, they give prices that look plausible but are twice as far from the market as the price model.
+With 42 questions, the real rate of the 9B model is somewhere between 78% and 96%. Asked alone, without the tools, both models are further from the market than the price model.
 
-The most serious mistake is about the limit on nights. When a host writes "I live in" without saying "main home", the agent sometimes treats it as a second home and says that the limit does not apply. It also misses some small neighborhoods. It shows what the models can do from a plain question, but it does not replace the official rules.
+The two earlier tests gave 38 and 37 right answers with the 9B model, on other questions, so the total did not really move. What changed is the kind of mistake. In the second test, a host who wrote "I live in" was sometimes treated as the owner of a second home, and the agent said that the limit did not apply. In the final test the nine questions about the limit are right.
+
+The most serious mistake left is about the future. Asked if prices will go up next summer, the agent says yes because the area has more guest reviews this year. The number is real, but the conclusion is not. The checks look at the numbers and not at the reasoning, so its answers still need a critical eye, and they do not replace the official rules.
 
 ## The online demo
 
@@ -179,6 +208,7 @@ Everything I planned for this project is done:
 - [x] FastAPI service, Docker image, tests and CI
 - [x] Permanent online demo
 - [x] MCP server and an AI agent that uses the models as tools, with an evaluation set
+- [x] A price range for each size of home, and three questions about the market in SQL
 
 ## Files
 
@@ -190,9 +220,10 @@ Everything I planned for this project is done:
 | `rental_law.ipynb` | Effect of the 90 night rule: difference in differences, forecast, checks and map |
 | `api/` | FastAPI service: price of a new listing, 90 night rule, activity by area |
 | `train.py` | Trains the price model of the API and saves it in `models/` |
-| `agent/` | MCP server, AI agent, the 104 questions and their scoring |
+| `sql/` | Three questions about the market in SQL, run with DuckDB |
+| `agent/` | MCP server, AI agent, the 146 questions and their scoring |
 | `agent_evaluation.ipynb` | Results of the agent on the test questions, run once on a GPU |
-| `demo/` | The online demo, a web page that computes the prices in the browser. `build_data.py` prepares its files |
+| `demo/` | The online demo, a web page that computes the prices in the browser. `build_data.py` prepares its files and `build_picture.py` draws the picture at the top of this page |
 | `tests/`, `.github/workflows/` | Tests, run on GitHub at each change |
 | `Dockerfile` | Image of the API |
 | `features/review_features.csv` | Review features per listing, made by `reviews_nlp.ipynb` |
@@ -221,6 +252,8 @@ The review features and the listing embeddings are already in the repository. To
 
 `rental_law.ipynb` runs in less than a minute without a GPU. Inside Airbnb only keeps about one year of data, so the December 2025 file it starts from will disappear at some point. The totals needed for the main result are saved in `features/monthly_activity.csv`.
 
+To run the SQL queries, `pip install duckdb` and then `python -m sql.run`. The data downloads by itself.
+
 To start the API and try it in the browser at http://localhost:8000/docs
 
 ```bash
@@ -245,7 +278,7 @@ python -m agent.agent "How much for a flat for 4 with 2 bedrooms in Chartrons?"
 
 The model needs about 7 GB of memory, so a GPU helps. With `AGENT_MODEL=qwen3.5:4b` it needs half of that. The search in the listings also needs `sentence-transformers`.
 
-`agent_evaluation.ipynb` runs in about 18 minutes in Colab with a free GPU.
+`agent_evaluation.ipynb` runs in about 17 minutes in Colab with a free GPU.
 
 To use the tools from another assistant that speaks MCP, add the server to its settings:
 
@@ -267,4 +300,4 @@ To open the demo on your computer, run `python -m http.server -d demo` and go to
 
 ## Stack
 
-Python, pandas, scikit-learn, XGBoost, SHAP, MLflow, Hugging Face Transformers, Sentence Transformers, CLIP, fastText, statsmodels, GeoPandas, SciPy, matplotlib, seaborn, joblib, Gradio, FastAPI, JavaScript, Transformers.js, MCP, Ollama, pytest, Docker and GitHub Actions.
+Python, SQL, pandas, DuckDB, scikit-learn, XGBoost, SHAP, MLflow, Hugging Face Transformers, Sentence Transformers, CLIP, fastText, statsmodels, GeoPandas, SciPy, matplotlib, seaborn, joblib, Gradio, FastAPI, JavaScript, Transformers.js, MCP, Ollama, pytest, Docker and GitHub Actions.
