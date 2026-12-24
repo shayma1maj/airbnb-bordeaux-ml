@@ -2,6 +2,7 @@
 
 An error message is written for the language model: it says what was wrong and what to try.
 """
+import csv
 import json
 import re
 import unicodedata
@@ -123,10 +124,21 @@ def rental_limit(area, nights, price_per_night, main_home=True, private_room=Fal
             "income_lost": round(answer["loss"]), "note": answer["note"], "source": answer["source"], "checked_on": answer["checked_on"]}
 
 
+@lru_cache
+def price_changes():
+    with open(ROOT / "features" / "price_changes.csv", encoding="utf-8") as f:
+        return {r["area"]: r for r in csv.DictReader(f)}
+
+
 def area_activity(area):
     answer = reviews_of(find_area(area))
     answer.pop("months")
-    return {**answer, "note": "Number of guest reviews, used as a sign of the number of stays. It is not the number of bookings."}
+    changes = price_changes()
+    price = changes.get(answer["area"], changes["Bordeaux and all the towns"])  # few homes: the change of the whole area
+    return {**answer, "price_change_percent": float(price["median_change_percent"]),
+            "price_change_of": f"the same {price['homes']} homes in March and in September 2026, {price['area']}",
+            "note": "The number of guest reviews is used as a sign of the number of stays. It is not the number of bookings. "
+                    "All of this is the past, it does not tell what will happen."}
 
 
 class ListingSearch:

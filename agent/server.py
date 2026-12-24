@@ -35,6 +35,8 @@ Amenities = Annotated[list[str] | None, Field(description=f"Only the ones the us
 
 NO_HOME = "The kind of home was not given, so this is for a flat. If the question says house, villa or another kind, call again with home."
 SECOND_HOME = "There is no limit because main_home is false. If the question says that the host lives there, call again with main_home true."
+CITY_AND_TOWNS = "This compares the city and the towns around it. If the question is only about the districts of Bordeaux, call again with only_bordeaux true."
+CITY_ONLY = "This compares only the districts of the city. If the question is about the towns or the whole area, call again with only_bordeaux false."
 NO_MAIN_HOME = "main_home was not given, so this is for a host who lives there. If the question says second home, call again with main_home false."
 
 
@@ -67,11 +69,15 @@ def estimate_price(area: Area, guests: Guests, home: Home = None, bedrooms: Bedr
 def compare_areas(guests: Guests, home: Home = None, bedrooms: Bedrooms = None, beds: Beds = None, bathrooms: Bathrooms = 1,
                   private_room: PrivateRoom = False, minimum_nights: MinimumNights = 2, amenities: Amenities = None,
                   areas: Annotated[list[str] | None, Field(description="Areas to compare. Leave empty to compare all of them")] = None,
-                  only_bordeaux: Annotated[bool, Field(description="True to keep only the districts of the city of Bordeaux")] = False,
+                  only_bordeaux: Annotated[bool, Field(description="True when the question is about the districts of the city itself: 'in Bordeaux', "
+                                                                   "'which district', 'quel quartier'. False when it is about the whole area: "
+                                                                   "'around Bordeaux', 'which town', 'quelle commune'")] = False,
                   ) -> dict:
     """Compare the price per night of the same home in several areas, and find the most expensive and the cheapest area."""
     home, bedrooms = studio(home, bedrooms)
     answer = tools.compare_areas(guests, bedrooms, beds, bathrooms, home or "flat", private_room, minimum_nights, amenities, areas, only_bordeaux)
+    if not areas:
+        answer = {"compared": CITY_ONLY if only_bordeaux else CITY_AND_TOWNS, **answer}
     return answer if home else {"assumed": NO_HOME, **answer}
 
 
@@ -91,7 +97,7 @@ def rental_limit(area: Area, nights: Annotated[int, Field(description="Number of
 
 @tool
 def area_activity(area: Area) -> dict:
-    """Compare the rental activity of an area between 2025 and 2026, measured by the number of guest reviews."""
+    """What already happened in an area: the activity in 2026 against 2025, measured by the guest reviews, and how the prices moved during 2026."""
     return tools.area_activity(area)
 
 
