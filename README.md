@@ -21,6 +21,7 @@ How do you estimate a fair price per night for an Airbnb in Bordeaux, find the m
 | C | Which listings are similar to this one? | Content-based recommendation |
 | D | Which listings match what I describe? | Semantic search on texts and photos |
 | E | Did the 90 night rule of 2026 change the market? | Causal analysis and time series |
+| F | Can all this be used by asking a question? | AI agent with tools |
 
 ## What's in the main notebook
 
@@ -131,6 +132,27 @@ On the test set 76% of the real prices are inside the range. The model is traine
 
 Each change on GitHub runs the tests, builds the Docker image, starts it and asks it for a price.
 
+## An assistant that uses the models
+
+Everything above needs a notebook, a form or an API. The last part lets a host or a traveler simply ask: "My main home is a flat for 4 with 2 bedrooms in Chartrons. How much do I earn if I rent it 150 nights?"
+
+`agent/server.py` is an MCP server, a standard way to give tools to an assistant. It has five tools built on the models of the project: the price of a home, the comparison of areas, the limit on nights, the activity of an area and the search in the listings. `agent/agent.py` is a small agent that uses them. It runs with an open language model, Qwen 3.5, through Ollama. There is no key and nothing to pay.
+
+A language model can invent a number and sound sure, so two checks are done by code. A price given to a tool must come from the user or from another tool, and every number of the answer must come from the question or from a tool. If not, the model has to write its answer again.
+
+I wrote 104 questions in English and French. The first 62 were used to improve the agent, and the last 42 were asked once at the end, in `agent_evaluation.ipynb`.
+
+| | Qwen 3.5, 9B | Qwen 3.5, 4B |
+|---|---|---|
+| Right answers | 37 of 42 (88%) | 35 of 42 (83%) |
+| Right tool with the right arguments | 32 of 37 | 31 of 37 |
+| Every number comes from a tool or from the question | 42 of 42 | 41 of 42 |
+| Median time on a free Colab GPU | 6.5 s | 4.0 s |
+
+With 42 questions, the real rate of the 9B model is somewhere between 75% and 95%. Both models refuse what the project cannot answer, such as a price in another city or in 2035. Asked alone, without the tools, they give prices that look plausible but are twice as far from the market as the price model.
+
+The most serious mistake is about the limit on nights. When a host writes "I live in" without saying "main home", the agent sometimes treats it as a second home and says that the limit does not apply. It also misses some small neighborhoods. It shows what the models can do from a plain question, but it does not replace the official rules.
+
 ## The online demo
 
 The [demo](https://huggingface.co/spaces/shayma1maj/bordeaux-airbnb-prices) is a web page on Hugging Face, without a server. The price model is read from the same file as the API and computed in JavaScript, with the same explanation of each price. A test compares both on 300 random homes. This is fast enough to show on a map what the same home would cost in the 35 districts and towns.
@@ -145,7 +167,7 @@ The notebook reads the runs back to compare them, and on Colab it can open the M
 
 ## Roadmap
 
-This is a work in progress. Next steps:
+Everything I planned for this project is done:
 
 - [x] Full CRISP-DM pipeline, from business understanding to a Gradio demo
 - [x] Price explanations with SHAP, in the notebook and in the app
@@ -156,7 +178,7 @@ This is a work in progress. Next steps:
 - [x] Impact of the 90 night rule of 2026 (loi Le Meur) on the Bordeaux market
 - [x] FastAPI service, Docker image, tests and CI
 - [x] Permanent online demo
-- [ ] MCP server and an AI agent that uses the models as tools, with an evaluation set
+- [x] MCP server and an AI agent that uses the models as tools, with an evaluation set
 
 ## Files
 
@@ -168,6 +190,8 @@ This is a work in progress. Next steps:
 | `rental_law.ipynb` | Effect of the 90 night rule: difference in differences, forecast, checks and map |
 | `api/` | FastAPI service: price of a new listing, 90 night rule, activity by area |
 | `train.py` | Trains the price model of the API and saves it in `models/` |
+| `agent/` | MCP server, AI agent, the 104 questions and their scoring |
+| `agent_evaluation.ipynb` | Results of the agent on the test questions, run once on a GPU |
 | `demo/` | The online demo, a web page that computes the prices in the browser. `build_data.py` prepares its files |
 | `tests/`, `.github/workflows/` | Tests, run on GitHub at each change |
 | `Dockerfile` | Image of the API |
@@ -176,7 +200,7 @@ This is a work in progress. Next steps:
 | `features/monthly_activity.csv` | Reviews per month by district, town and type of host, made by `rental_law.ipynb` |
 | `images/` | Charts and examples shown in this README |
 | `requirements.txt` | Python packages of the notebooks |
-| `requirements-api.txt`, `requirements-dev.txt` | Packages of the API and of its tests |
+| `requirements-api.txt`, `requirements-agent.txt`, `requirements-dev.txt` | Packages of the API, of the agent and of the tests |
 
 ## Run it
 
@@ -211,10 +235,36 @@ docker build -t bordeaux-airbnb-api .
 docker run -p 8000:8000 bordeaux-airbnb-api
 ```
 
+To ask the agent a question, install [Ollama](https://ollama.com) and then:
+
+```bash
+pip install -r requirements-agent.txt
+ollama pull qwen3.5:9b
+python -m agent.agent "How much for a flat for 4 with 2 bedrooms in Chartrons?"
+```
+
+The model needs about 7 GB of memory, so a GPU helps. With `AGENT_MODEL=qwen3.5:4b` it needs half of that. The search in the listings also needs `sentence-transformers`.
+
+`agent_evaluation.ipynb` runs in about 18 minutes in Colab with a free GPU.
+
+To use the tools from another assistant that speaks MCP, add the server to its settings:
+
+```json
+{
+  "mcpServers": {
+    "bordeaux-airbnb": {
+      "command": "python",
+      "args": ["-m", "agent.server"],
+      "env": {"PYTHONPATH": "/path/to/airbnb-bordeaux-ml"}
+    }
+  }
+}
+```
+
 To train the model of the API again, install `requirements.txt` and run `python train.py`. The data downloads by itself. Then run `python -m demo.build_data` to update the demo.
 
 To open the demo on your computer, run `python -m http.server -d demo` and go to http://localhost:8000
 
 ## Stack
 
-Python, pandas, scikit-learn, XGBoost, SHAP, MLflow, Hugging Face Transformers, Sentence Transformers, CLIP, fastText, statsmodels, GeoPandas, SciPy, matplotlib, seaborn, joblib, Gradio, FastAPI, JavaScript, Transformers.js, pytest, Docker and GitHub Actions.
+Python, pandas, scikit-learn, XGBoost, SHAP, MLflow, Hugging Face Transformers, Sentence Transformers, CLIP, fastText, statsmodels, GeoPandas, SciPy, matplotlib, seaborn, joblib, Gradio, FastAPI, JavaScript, Transformers.js, MCP, Ollama, pytest, Docker and GitHub Actions.
